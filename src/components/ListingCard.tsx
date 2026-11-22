@@ -34,7 +34,7 @@ export const ListingCard: React.FC<ListingCardProps> = React.memo(({
   onDelete,
   canDelete
 }) => {
-  const platformConfig = getPlatformConfig(listing.category);
+  const platformConfig = getPlatformConfig(listing.category, listing.title);
   const sellerHandle = `@${(listing.sellerName || 'seller').toLowerCase().replace(/\s+/g, '')}`;
 
   // Calculate Seller Trust Score
@@ -44,7 +44,7 @@ export const ListingCard: React.FC<ListingCardProps> = React.memo(({
   );
 
   // Compute available stock count strictly excluding 'Sold' accounts
-  const inventoryAvailable = Array.isArray(listing.inventory)
+  const inventoryAvailable = Array.isArray(listing.inventory) && listing.inventory.length > 0
     ? listing.inventory.filter((acc: any) => (acc.status || '').toLowerCase() !== 'sold').length
     : undefined;
 
@@ -68,30 +68,41 @@ export const ListingCard: React.FC<ListingCardProps> = React.memo(({
   );
 
   return (
-    <div className="w-full h-full group bg-white hover:bg-[#F8F7FD] border border-[#EBE7F7] hover:border-[#5B4DF5] rounded-2xl p-4 sm:p-5 flex flex-col justify-between transition-all duration-200 shadow-xs hover:shadow-md relative overflow-hidden gap-3.5 zenet-card-enter zenet-card-interactive">
+    <div className="w-full min-w-0 max-w-full h-full group bg-white hover:bg-[#F8F7FD] border border-[#EBE7F7] hover:border-[#5B4DF5] rounded-2xl p-4 sm:p-5 flex flex-col justify-between transition-all duration-200 shadow-xs hover:shadow-md relative overflow-hidden gap-3.5 zenet-card-enter zenet-card-interactive">
       
       {/* Top Header Section: Platform Icon Avatar, Title & Seller */}
-      <div className="z-10 space-y-2.5">
+      <div className="z-10 space-y-2.5 min-w-0">
         
         {/* Top Row: Avatar Icon + Title & Seller */}
-        <div className="flex items-start gap-3">
+        <div className="flex items-start gap-3 min-w-0">
           
-          {/* Platform Circle Avatar / Image */}
-          <div className={`w-11 h-11 sm:w-12 sm:h-12 rounded-2xl ${platformConfig.avatarBg} p-2 shrink-0 shadow-sm flex items-center justify-center text-white relative group-hover:scale-105 transition-transform border border-white/20`}>
-            {hasCustomScreenshot ? (
+          {/* Platform Avatar / Custom Product Image + Platform Logo Badge */}
+          {hasCustomScreenshot ? (
+            <div className="w-12 h-12 sm:w-13 sm:h-13 rounded-2xl shrink-0 shadow-sm relative group-hover:scale-105 transition-transform border border-[#EBE7F7] bg-[#F8F7FD]">
               <img 
                 src={listing.imageUrl} 
                 alt={listing.title} 
-                className="w-full h-full rounded-[12px] object-cover"
+                className="w-full h-full rounded-[15px] object-cover"
                 loading="lazy"
                 referrerPolicy="no-referrer"
               />
-            ) : (
-              <div className="w-6 h-6 sm:w-7 sm:h-7 text-white flex items-center justify-center drop-shadow-sm">
+              <div
+                className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-md ${platformConfig.avatarBg} p-0.5 shadow-md ring-2 ring-white flex items-center justify-center`}
+                title={`${platformConfig.label} Platform`}
+              >
                 {platformConfig.iconSvg}
               </div>
-            )}
-          </div>
+            </div>
+          ) : (
+            <div
+              className={`w-12 h-12 sm:w-13 sm:h-13 rounded-2xl ${platformConfig.avatarBg} p-2 shrink-0 shadow-sm flex items-center justify-center relative group-hover:scale-105 transition-transform border border-black/10`}
+              title={`${platformConfig.label} Platform`}
+            >
+              <div className="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center">
+                {platformConfig.iconSvg}
+              </div>
+            </div>
+          )}
 
           {/* Title and Seller Handle */}
           <div className="flex-1 min-w-0">

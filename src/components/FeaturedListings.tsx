@@ -45,7 +45,7 @@ export const FeaturedListings: React.FC<FeaturedListingsProps> = React.memo(({
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 w-full">
         {itemsToDisplay.map((item) => {
-          const platformConfig = getPlatformConfig(item.category);
+          const platformConfig = getPlatformConfig(item.category, item.title);
           const sellerHandle = `@${(item.sellerName || 'seller').toLowerCase().replace(/\s+/g, '_')}`;
           const rawStock = Array.isArray(item.inventory)
             ? item.inventory.filter((acc: any) => acc.status === 'Available' || (acc.status || '').toLowerCase() === 'available').length
@@ -64,7 +64,7 @@ export const FeaturedListings: React.FC<FeaturedListingsProps> = React.memo(({
           return (
             <div
               key={item.id}
-              className="group relative bg-white border border-[#DDD6FE] hover:border-[#7C3AED] rounded-3xl p-5 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between overflow-hidden"
+              className="group relative bg-white border border-[#DDD6FE] hover:border-[#7C3AED] rounded-3xl p-4 sm:p-5 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between overflow-hidden min-w-0"
             >
               {/* Top Header Badge */}
               <div className="flex items-center justify-between mb-3.5 z-10 gap-2 flex-wrap">
@@ -93,17 +93,25 @@ export const FeaturedListings: React.FC<FeaturedListingsProps> = React.memo(({
               <div className="z-10">
                 <div className={`relative h-32 sm:h-36 w-full rounded-2xl overflow-hidden mb-3.5 ${platformConfig.avatarBg} border border-white/20 flex items-center justify-center`}>
                   {hasCustomScreenshot ? (
-                    <img
-                      src={item.imageUrl}
-                      alt={item.title}
-                      loading="lazy"
-                      decoding="async"
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
+                    <>
+                      <img
+                        src={item.imageUrl}
+                        alt={item.title}
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                      <div
+                        className={`absolute bottom-2.5 right-2.5 w-8 h-8 rounded-xl ${platformConfig.avatarBg} flex items-center justify-center p-1.5 shadow-md ring-2 ring-white z-20`}
+                        title={platformConfig.label}
+                      >
+                        {platformConfig.iconSvg}
+                      </div>
+                    </>
                   ) : (
                     <div className="flex flex-col items-center justify-center p-4 text-center">
-                      <div className="w-14 h-14 sm:w-16 sm:h-16 text-white drop-shadow-md mb-1 group-hover:scale-110 transition-transform">
+                      <div className="w-14 h-14 sm:w-16 sm:h-16 drop-shadow-md mb-1 group-hover:scale-110 transition-transform">
                         {platformConfig.iconSvg}
                       </div>
                     </div>

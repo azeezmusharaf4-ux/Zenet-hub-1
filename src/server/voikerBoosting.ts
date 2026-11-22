@@ -1,7 +1,26 @@
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import { Firestore, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, runTransaction, getFirestore } from 'firebase/firestore';
+
+const __filename = (() => {
+  try {
+    if (typeof import.meta !== 'undefined' && import.meta?.url) {
+      return fileURLToPath(import.meta.url);
+    }
+  } catch {}
+  return '';
+})();
+
+const __dirname = (() => {
+  try {
+    if (typeof import.meta !== 'undefined' && import.meta?.url) {
+      return path.dirname(fileURLToPath(import.meta.url));
+    }
+  } catch {}
+  return process.cwd();
+})();
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth, signInWithEmailAndPassword } from 'firebase/auth';
 import { isAuthorizedOwnerEmail, isAuthorizedOwnerUid } from '../lib/authorizedOwners.ts';

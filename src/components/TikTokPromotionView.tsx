@@ -33,11 +33,13 @@ import { safeApiFetch } from '../utils/api';
 import { copyToClipboard } from '../utils/clipboard';
 import { db } from '../lib/firebase';
 import { collection, onSnapshot, doc, setDoc } from 'firebase/firestore';
+import { AnimatedBalance } from './AnimatedBalance';
 
 interface TikTokPromotionViewProps {
   user: User | null;
   userProfile: UserProfile | null;
   walletBalance: number;
+  isWalletLoading?: boolean;
   onBackToMarketplace: () => void;
   onSelectView: (view: ActiveAppView) => void;
   onOpenAuth: (mode: 'login' | 'signup') => void;
@@ -49,6 +51,7 @@ export const TikTokPromotionView: React.FC<TikTokPromotionViewProps> = ({
   user,
   userProfile,
   walletBalance,
+  isWalletLoading = false,
   onBackToMarketplace,
   onSelectView,
   onOpenAuth,
@@ -352,7 +355,7 @@ export const TikTokPromotionView: React.FC<TikTokPromotionViewProps> = ({
               title="View & Top Up Wallet Balance"
             >
               <Wallet className="w-3.5 h-3.5" />
-              <span>₦{walletBalance.toLocaleString()}</span>
+              <span><AnimatedBalance value={walletBalance} isLoading={isWalletLoading && walletBalance <= 0} /></span>
               <span className="text-[10px] bg-[#7C3AED] text-white px-1.5 py-0.2 rounded-full font-bold">Top Up</span>
             </button>
           ) : (
@@ -857,7 +860,7 @@ export const TikTokPromotionView: React.FC<TikTokPromotionViewProps> = ({
                     <span className={`text-base font-black font-mono ${
                       isBalanceSufficient ? 'text-emerald-700' : 'text-rose-600'
                     }`}>
-                      ₦{walletBalance.toLocaleString()}
+                      <AnimatedBalance value={walletBalance} isLoading={isWalletLoading && walletBalance <= 0} />
                     </span>
                     {!isBalanceSufficient && (
                       <span className="text-[10px] text-rose-600 font-bold block">
@@ -1102,7 +1105,7 @@ export const TikTokPromotionView: React.FC<TikTokPromotionViewProps> = ({
             }">
               <div className="flex items-center gap-2">
                 <Wallet className="w-4 h-4 shrink-0" />
-                <span>Wallet Balance: ₦{walletBalance.toLocaleString()}</span>
+                <span>Wallet Balance: <AnimatedBalance value={walletBalance} isLoading={isWalletLoading && walletBalance <= 0} /></span>
               </div>
               <span>{isBalanceSufficient ? 'Sufficient Balance' : 'Insufficient Balance'}</span>
             </div>

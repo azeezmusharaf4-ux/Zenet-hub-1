@@ -51,23 +51,23 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = React.memo(({
     if (debounceTimeoutRef.current) clearTimeout(debounceTimeoutRef.current);
     onFilterChange({ searchQuery: '' });
   };
-  const categories: { name: CategoryType; label: string; icon: string; color: string }[] = [
-    { name: 'All', label: 'All Products', icon: '🌐', color: 'from-purple-600/30 to-indigo-600/30 text-purple-200' },
-    { name: 'Facebook', label: 'Facebook', icon: '📘', color: 'from-blue-600/30 to-blue-800/30 text-blue-300' },
-    { name: 'Instagram', label: 'Instagram', icon: '📸', color: 'from-pink-600/30 to-purple-600/30 text-pink-300' },
-    { name: 'TikTok', label: 'TikTok', icon: '🎵', color: 'from-cyan-600/30 to-pink-600/30 text-cyan-300' },
-    { name: 'YouTube', label: 'YouTube', icon: '▶️', color: 'from-red-600/30 to-rose-700/30 text-red-300' },
-    { name: 'Gmail', label: 'Gmail / PVA', icon: '✉️', color: 'from-rose-600/30 to-red-800/30 text-rose-300' },
-    { name: 'Twitter/X', label: 'Twitter / X', icon: '𝕏', color: 'from-sky-600/30 to-blue-700/30 text-sky-300' },
-    { name: 'Telegram', label: 'Telegram', icon: '✈️', color: 'from-sky-500/30 to-blue-600/30 text-sky-200' },
-    { name: 'WhatsApp', label: 'WhatsApp', icon: '💬', color: 'from-emerald-500/30 to-teal-700/30 text-emerald-300' },
-    { name: 'Discord', label: 'Discord', icon: '🎮', color: 'from-indigo-600/30 to-purple-800/30 text-indigo-300' },
-    { name: 'Reddit', label: 'Reddit', icon: '🤖', color: 'from-orange-600/30 to-red-600/30 text-orange-300' },
-    { name: 'Snapchat', label: 'Snapchat', icon: '👻', color: 'from-yellow-500/30 to-amber-600/30 text-yellow-300' },
-    { name: 'LinkedIn', label: 'LinkedIn', icon: '💼', color: 'from-blue-700/30 to-sky-800/30 text-blue-200' },
-    { name: 'Pinterest', label: 'Pinterest', icon: '📌', color: 'from-red-500/30 to-pink-700/30 text-red-300' },
-    { name: 'Threads', label: 'Threads', icon: '🧵', color: 'from-purple-500/30 to-slate-800/30 text-purple-200' },
-    { name: 'Other', label: 'Other', icon: '⚡', color: 'from-emerald-600/30 to-teal-700/30 text-emerald-300' },
+  const categories: { name: CategoryType; label: string }[] = [
+    { name: 'All', label: 'All Products' },
+    { name: 'Facebook', label: 'Facebook' },
+    { name: 'Instagram', label: 'Instagram' },
+    { name: 'TikTok', label: 'TikTok' },
+    { name: 'YouTube', label: 'YouTube' },
+    { name: 'Gmail', label: 'Gmail / PVA' },
+    { name: 'Twitter/X', label: 'Twitter / X' },
+    { name: 'Telegram', label: 'Telegram' },
+    { name: 'WhatsApp', label: 'WhatsApp' },
+    { name: 'Discord', label: 'Discord' },
+    { name: 'Reddit', label: 'Reddit' },
+    { name: 'Snapchat', label: 'Snapchat' },
+    { name: 'LinkedIn', label: 'LinkedIn' },
+    { name: 'Pinterest', label: 'Pinterest' },
+    { name: 'Threads', label: 'Threads' },
+    { name: 'Other', label: 'Other' },
   ];
 
   return (
@@ -114,11 +114,13 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = React.memo(({
                 }`}
               >
                 {platformConfig ? (
-                  <div className="w-4 h-4 shrink-0">
+                  <div className="w-5 h-5 shrink-0 flex items-center justify-center">
                     {platformConfig.iconSvg}
                   </div>
                 ) : (
-                  <Globe className={`w-4 h-4 shrink-0 ${isSelected ? 'text-white' : 'text-[#7C3AED]'}`} />
+                  <div className="w-5 h-5 rounded-md bg-[#7C3AED] flex items-center justify-center p-0.5 text-white shrink-0 shadow-2xs">
+                    <Globe className="w-3.5 h-3.5" />
+                  </div>
                 )}
                 <span>{cat.label}</span>
                 <span className={`text-[10px] px-2 py-0.5 rounded-full font-black ${

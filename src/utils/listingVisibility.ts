@@ -32,11 +32,12 @@ export const isPublicActiveListing = (item: AccountListing): boolean => {
   // Status must be active or approvalStatus must be approved
   if (status !== 'active' && item.approvalStatus !== 'approved') return false;
 
-  const invAvail = Array.isArray(item.inventory)
+  const hasInventory = Array.isArray(item.inventory) && item.inventory.length > 0;
+  const invAvail = hasInventory
     ? item.inventory.filter((acc: any) => (acc.status || '').toLowerCase() !== 'sold').length
     : undefined;
-  const stockVal = item.stockCount !== undefined ? item.stockCount : (item.stock !== undefined ? item.stock : 1);
-  const effStock = invAvail !== undefined ? invAvail : stockVal;
+  const stockVal = item.stockCount !== undefined ? item.stockCount : (item.stock !== undefined ? item.stock : (status === 'sold' ? 0 : 1));
+  const effStock = invAvail !== undefined ? Math.max(invAvail, stockVal) : stockVal;
 
   return effStock > 0;
 };

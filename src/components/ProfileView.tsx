@@ -27,11 +27,13 @@ import { useTheme } from '../context/ThemeContext';
 import { DashboardTab } from './UserDashboardModal';
 import { PaymentNotificationsModal } from './PaymentNotificationsModal';
 import { NotificationsModal } from './NotificationsModal';
+import { AnimatedBalance } from './AnimatedBalance';
 
 interface ProfileViewProps {
   user: User | null;
   userProfile: UserProfile | null;
   walletBalance: number;
+  isWalletLoading?: boolean;
   ordersCount?: number;
   savedCount?: number;
   unreadMessagesCount?: number;
@@ -50,6 +52,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   user,
   userProfile,
   walletBalance,
+  isWalletLoading = false,
   ordersCount = 0,
   savedCount = 0,
   unreadMessagesCount = 0,
@@ -406,7 +409,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
             <div className="flex items-center gap-2">
               <span className="text-xs font-black text-[#0F172A]">
-                ₦{walletBalance.toLocaleString()}
+                <AnimatedBalance value={walletBalance} isLoading={isWalletLoading && walletBalance <= 0} />
               </span>
               <ChevronRight className="w-4 h-4 text-[#94A3B8]" />
             </div>

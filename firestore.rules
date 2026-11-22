@@ -11,13 +11,14 @@ service cloud.firestore {
           request.auth.token.email.lower() == 'azeezmusharaf@gmail.com' ||
           request.auth.token.email.lower() == 'zenethubifficial@gmail.com' ||
           request.auth.token.email.lower() == 'zenethubofficial@gmail.com' ||
-          request.auth.token.email == 'zenet-backend-service@zenetmarketplace.internal' ||
-          request.auth.token.email == 'system-backend@zenetmarketplace.app'
+          request.auth.token.email.lower() == 'zenet-backend-service@zenetmarketplace.internal' ||
+          request.auth.token.email.lower() == 'system-backend@zenetmarketplace.app'
         )) ||
         request.auth.uid == 'LAn8Lec9ccT6rGEiDdylF8FfPZZ2' ||
         request.auth.uid == '6nTqAgRTFkYoIUmlZwUN52rRmwt2' ||
         request.auth.uid == 'SO3NblzYl2cQGoYtxuf58Wq1kOw1' ||
-        request.auth.uid == '4Ro7kMiKr5bFZFHpMGT5OOzqv5N2'
+        request.auth.uid == '4Ro7kMiKr5bFZFHpMGT5OOzqv5N2' ||
+        request.auth.uid == 'sim-owner-azeez'
       );
     }
 
@@ -50,23 +51,32 @@ service cloud.firestore {
     // Users Collection
     match /users/{userId} {
       allow read: if isAuthenticated();
-      allow create: if (isOwner(userId) && (!('role' in request.resource.data) || request.resource.data.role in ['buyer', 'customer', 'seller'])) || isAdmin();
+      allow create: if (isOwner(userId) && (!('role' in request.resource.data) || request.resource.data.role in ['buyer', 'customer', 'seller']) && (!('walletBalance' in request.resource.data) || request.resource.data.walletBalance == 0) && (!('balance' in request.resource.data) || request.resource.data.balance == 0)) || isAdmin();
       allow update: if isAdmin() || (
-        isOwner(userId) && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']))
-      ) || (
-        isAuthenticated() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['referralCount', 'totalReferralEarnings', 'referralRewardClaimed', 'walletBalance', 'balance', 'withdrawalId', 'updatedAt', 'sellerTotalRevenue', 'sellerGrossSales', 'sellerOwnerFee', 'sellerCompletedSales'])
+        isOwner(userId) && (!request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'role',
+          'walletBalance',
+          'balance',
+          'totalReferralEarnings',
+          'totalPurchasesAmount',
+          'sellerTotalRevenue',
+          'sellerGrossSales',
+          'sellerOwnerFee',
+          'sellerCompletedSales'
+        ]))
       );
-      allow delete: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin();
 
       match /transactions/{txId} {
-        allow read, write: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+        allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+        allow write: if isAdmin();
       }
     }
 
     // Withdrawal Requests (Owner & Admin withdrawals)
     match /withdrawal_requests/{requestId} {
       allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if isAuthenticated() && (request.resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && (request.resource.data.userId == request.auth.uid) && (request.resource.data.status == 'pending');
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }
@@ -99,16 +109,16 @@ service cloud.firestore {
       allow delete: if false; // NOTIFICATIONS MUST NOT BE DELETED
     }
 
-    // Seller Revenues Collection (Live 70% seller / 30% platform split tracking)
+    // Seller Revenues Collection (Live 70% seller / 30% platform split tracking - written only by server/admin)
     match /seller_revenues/{sellerId} {
       allow read: if isAuthenticated() && (request.auth.uid == sellerId || isAdmin());
-      allow write: if isAuthenticated();
+      allow write: if isAdmin();
     }
 
-    // Wallets Collection (Dual persistence with users/{userId})
+    // Wallets Collection (Strictly server-authoritative - client writes are forbidden)
     match /wallets/{walletId} {
       allow read: if isAuthenticated() && (walletId == request.auth.uid || isAdmin());
-      allow write: if isAuthenticated() && (walletId == request.auth.uid || isAdmin());
+      allow write: if isAdmin();
     }
 
     // Account Deletion Requests (Strictly handled via server-side verification)
@@ -222,12 +232,10 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Wallet Transactions
+    // Wallet Transactions (Strictly server-authoritative audit trail - client writes are forbidden)
     match /wallet_transactions/{transactionId} {
       allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow write: if isAuthenticated() && (
-        (request.resource.data.userId == request.auth.uid) || isAdmin()
-      );
+      allow write: if isAdmin();
     }
 
     // Virtual Number Orders (Provider 1)

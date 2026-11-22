@@ -53,57 +53,33 @@ import { WhatsAppPromoModal } from './components/WhatsAppPromoModal';
 import { ServiceUnavailableView } from './components/ServiceUnavailableView';
 import type { DashboardTab } from './components/UserDashboardModal';
 
-// Direct imports for core product views to guarantee instant load and eliminate chunk MIME errors
+// Direct imports for all views and modals to eliminate chunk script import failures
 import { SocialBoostView } from './components/SocialBoostView';
 import { VirtualNumbersView } from './components/VirtualNumbersView';
-
-// Robust dynamic import with automatic retry on network or chunk MIME mismatch for secondary modals
-function lazyWithRetry<T extends React.ComponentType<any>>(
-  importFn: () => Promise<{ default: T } | any>
-): React.LazyExoticComponent<T> {
-  return React.lazy(async () => {
-    try {
-      const mod = await importFn();
-      return mod?.default ? mod : { default: mod };
-    } catch (firstErr: any) {
-      console.warn('[ZENET LazyLoad retry]', firstErr?.message || firstErr);
-      await new Promise(r => setTimeout(r, 250));
-      try {
-        const mod = await importFn();
-        return mod?.default ? mod : { default: mod };
-      } catch (secondErr) {
-        console.error('[ZENET LazyLoad error]', secondErr);
-        throw secondErr;
-      }
-    }
-  });
-}
-
-// Code-split heavy secondary modals for lighter bundle
-const ListingDetailModal = lazyWithRetry(() => import('./components/ListingDetailModal').then(m => ({ default: m.ListingDetailModal })));
-const CreateListingModal = lazyWithRetry(() => import('./components/CreateListingModal').then(m => ({ default: m.CreateListingModal })));
-const AuthModal = lazyWithRetry(() => import('./components/AuthModal').then(m => ({ default: m.AuthModal })));
-const ContactSellerModal = lazyWithRetry(() => import('./components/ContactSellerModal').then(m => ({ default: m.ContactSellerModal })));
-const UserDashboardModal = lazyWithRetry(() => import('./components/UserDashboardModal').then(m => ({ default: m.UserDashboardModal })));
-const SellerDashboardModal = lazyWithRetry(() => import('./components/SellerDashboardModal').then(m => ({ default: m.SellerDashboardModal })));
-const SellerProfileModal = lazyWithRetry(() => import('./components/SellerProfileModal').then(m => ({ default: m.SellerProfileModal })));
-const PaymentModal = lazyWithRetry(() => import('./components/PaymentModal').then(m => ({ default: m.PaymentModal })));
-const InsufficientBalanceModal = lazyWithRetry(() => import('./components/InsufficientBalanceModal').then(m => ({ default: m.InsufficientBalanceModal })));
-const PaymentSuccessModal = lazyWithRetry(() => import('./components/PaymentSuccessModal').then(m => ({ default: m.PaymentSuccessModal })));
-const BuyNowConfirmModal = lazyWithRetry(() => import('./components/BuyNowConfirmModal').then(m => ({ default: m.BuyNowConfirmModal })));
-const PurchaseProcessingModal = lazyWithRetry(() => import('./components/PurchaseProcessingModal').then(m => ({ default: m.PurchaseProcessingModal })));
-const PurchaseDetailsModal = lazyWithRetry(() => import('./components/PurchaseDetailsModal').then(m => ({ default: m.PurchaseDetailsModal })));
-const WalletModal = lazyWithRetry(() => import('./components/WalletModal').then(m => ({ default: m.WalletModal })));
-const LogoutConfirmModal = lazyWithRetry(() => import('./components/LogoutConfirmModal').then(m => ({ default: m.LogoutConfirmModal })));
-const AdminPanelModal = lazyWithRetry(() => import('./components/AdminPanelModal').then(m => ({ default: m.AdminPanelModal })));
-const Server2View = lazyWithRetry(() => import('./components/Server2View').then(m => ({ default: m.Server2View })));
-const VirtualNumbers2View = lazyWithRetry(() => import('./components/VirtualNumbers2View').then(m => ({ default: m.VirtualNumbers2View })));
-const SocialBoost2View = lazyWithRetry(() => import('./components/SocialBoost2View').then(m => ({ default: m.SocialBoost2View })));
-const AdminWalletsView = lazyWithRetry(() => import('./components/AdminWalletsView').then(m => ({ default: m.AdminWalletsView })));
-const ZenetUpdateModal = lazyWithRetry(() => import('./components/ZenetUpdateModal').then(m => ({ default: m.ZenetUpdateModal })));
-const ZenetUpdateAdminModal = lazyWithRetry(() => import('./components/ZenetUpdateAdminModal').then(m => ({ default: m.ZenetUpdateAdminModal })));
-const WithdrawModal = lazyWithRetry(() => import('./components/WithdrawModal').then(m => ({ default: m.WithdrawModal })));
-const LogApproveView = lazyWithRetry(() => import('./components/LogApproveView').then(m => ({ default: m.LogApproveView })));
+import { ListingDetailModal } from './components/ListingDetailModal';
+import { CreateListingModal } from './components/CreateListingModal';
+import { AuthModal } from './components/AuthModal';
+import { ContactSellerModal } from './components/ContactSellerModal';
+import { UserDashboardModal } from './components/UserDashboardModal';
+import { SellerDashboardModal } from './components/SellerDashboardModal';
+import { SellerProfileModal } from './components/SellerProfileModal';
+import { PaymentModal } from './components/PaymentModal';
+import { InsufficientBalanceModal } from './components/InsufficientBalanceModal';
+import { PaymentSuccessModal } from './components/PaymentSuccessModal';
+import { BuyNowConfirmModal } from './components/BuyNowConfirmModal';
+import { PurchaseProcessingModal } from './components/PurchaseProcessingModal';
+import { PurchaseDetailsModal } from './components/PurchaseDetailsModal';
+import { WalletModal } from './components/WalletModal';
+import { LogoutConfirmModal } from './components/LogoutConfirmModal';
+import { AdminPanelModal } from './components/AdminPanelModal';
+import { Server2View } from './components/Server2View';
+import { VirtualNumbers2View } from './components/VirtualNumbers2View';
+import { SocialBoost2View } from './components/SocialBoost2View';
+import { AdminWalletsView } from './components/AdminWalletsView';
+import { ZenetUpdateModal } from './components/ZenetUpdateModal';
+import { ZenetUpdateAdminModal } from './components/ZenetUpdateAdminModal';
+import { WithdrawModal } from './components/WithdrawModal';
+import { LogApproveView } from './components/LogApproveView';
 
 const LazyViewFallback: React.FC = () => (
   <div className="w-full min-h-[360px] flex flex-col items-center justify-center p-8 text-center text-[#5B4DF5] animate-in fade-in duration-200">
@@ -135,96 +111,96 @@ const CATEGORY_ORDER: CategoryType[] = [
 ];
 
 const CATEGORY_META: Record<CategoryType, { icon: string; title: string; subtitle: string; badgeColor: string }> = {
-  All: { icon: '🌐', title: 'All Accounts', subtitle: 'Explore all digital accounts', badgeColor: 'bg-purple-500/20 text-purple-300 border-purple-500/30' },
+  All: { icon: '', title: 'All Accounts', subtitle: 'Explore all digital accounts', badgeColor: 'bg-[#EDE9FE] text-[#5B4DF5] border-[#DDD6FE]' },
   Facebook: {
-    icon: '📘',
+    icon: '',
     title: 'Facebook Accounts & Pages',
     subtitle: 'Aged Facebook profiles, Business Managers, and monetization-ready pages',
-    badgeColor: 'bg-blue-500/20 text-blue-300 border-blue-500/30'
+    badgeColor: 'bg-[#EDE9FE] text-[#5B4DF5] border-[#DDD6FE]'
   },
   Instagram: {
-    icon: '📸',
+    icon: '',
     title: 'Instagram Accounts',
     subtitle: 'Niche profiles, creator accounts, and high-engagement handles',
-    badgeColor: 'bg-pink-500/20 text-pink-300 border-pink-500/30'
+    badgeColor: 'bg-[#EDE9FE] text-[#5B4DF5] border-[#DDD6FE]'
   },
   TikTok: {
-    icon: '🎵',
+    icon: '',
     title: 'TikTok Accounts',
     subtitle: 'Monetized Creator Rewards accounts, live stream enabled & aged profiles',
-    badgeColor: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/30'
+    badgeColor: 'bg-[#EDE9FE] text-[#5B4DF5] border-[#DDD6FE]'
   },
   YouTube: {
-    icon: '▶️',
+    icon: '',
     title: 'YouTube Channels',
     subtitle: 'YPP Monetized channels, zero copyright strikes, 1k+ subscribers',
-    badgeColor: 'bg-red-500/20 text-red-300 border-red-500/30'
+    badgeColor: 'bg-[#EDE9FE] text-[#5B4DF5] border-[#DDD6FE]'
   },
   Gmail: {
-    icon: '✉️',
+    icon: '',
     title: 'Gmail & Email Accounts',
     subtitle: 'Aged Google accounts, YouTube channel ready, PVA verified email suites',
-    badgeColor: 'bg-rose-500/20 text-rose-300 border-rose-500/30'
+    badgeColor: 'bg-[#EDE9FE] text-[#5B4DF5] border-[#DDD6FE]'
   },
   'Twitter/X': {
-    icon: '𝕏',
+    icon: '',
     title: 'Twitter / X Accounts',
     subtitle: 'X Premium Blue checkmark accounts, crypto & Web3 followers, high engagement',
-    badgeColor: 'bg-sky-500/20 text-sky-300 border-sky-400/30'
+    badgeColor: 'bg-[#EDE9FE] text-[#5B4DF5] border-[#DDD6FE]'
   },
   Telegram: {
-    icon: '✈️',
+    icon: '',
     title: 'Telegram Channels & Groups',
     subtitle: 'Established Telegram broadcast channels, high-member groups, TData session files',
-    badgeColor: 'bg-sky-500/20 text-sky-200 border-sky-400/30'
+    badgeColor: 'bg-[#EDE9FE] text-[#5B4DF5] border-[#DDD6FE]'
   },
   WhatsApp: {
-    icon: '💬',
+    icon: '',
     title: 'WhatsApp Business Accounts',
     subtitle: 'Aged WhatsApp Business API profiles, virtual & SIM verified numbers',
-    badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30'
+    badgeColor: 'bg-[#EDE9FE] text-[#5B4DF5] border-[#DDD6FE]'
   },
   Discord: {
-    icon: '🎮',
+    icon: '',
     title: 'Discord Servers & Accounts',
     subtitle: 'Aged Discord profiles, early developer badges, high member servers',
-    badgeColor: 'bg-indigo-500/20 text-indigo-300 border-indigo-400/30'
+    badgeColor: 'bg-[#EDE9FE] text-[#5B4DF5] border-[#DDD6FE]'
   },
   LinkedIn: {
-    icon: '💼',
+    icon: '',
     title: 'LinkedIn Sales Accounts',
     subtitle: 'Aged LinkedIn accounts with 500+ connections, Sales Navigator active',
-    badgeColor: 'bg-blue-600/20 text-blue-200 border-blue-400/30'
+    badgeColor: 'bg-[#EDE9FE] text-[#5B4DF5] border-[#DDD6FE]'
   },
   Reddit: {
-    icon: '🤖',
+    icon: '',
     title: 'Reddit High Karma Accounts',
     subtitle: 'Aged Reddit profiles, high post & comment karma, subreddit moderator access',
-    badgeColor: 'bg-orange-500/20 text-orange-300 border-orange-400/30'
+    badgeColor: 'bg-[#EDE9FE] text-[#5B4DF5] border-[#DDD6FE]'
   },
   Snapchat: {
-    icon: '👻',
+    icon: '',
     title: 'Snapchat Spotlight Accounts',
     subtitle: 'Monetized Spotlight channels, high snap score handles, verified creator profiles',
-    badgeColor: 'bg-yellow-500/20 text-yellow-200 border-yellow-400/30'
+    badgeColor: 'bg-[#EDE9FE] text-[#5B4DF5] border-[#DDD6FE]'
   },
   Pinterest: {
-    icon: '📌',
+    icon: '',
     title: 'Pinterest Business Accounts',
     subtitle: 'High monthly view Pinterest boards, affiliate traffic ready',
-    badgeColor: 'bg-red-500/20 text-red-300 border-red-500/30'
+    badgeColor: 'bg-[#EDE9FE] text-[#5B4DF5] border-[#DDD6FE]'
   },
   Threads: {
-    icon: '🧵',
+    icon: '',
     title: 'Threads Accounts',
     subtitle: 'Meta Threads profiles linked to high follower Instagram handles',
-    badgeColor: 'bg-purple-500/20 text-purple-200 border-purple-400/30'
+    badgeColor: 'bg-[#EDE9FE] text-[#5B4DF5] border-[#DDD6FE]'
   },
   Other: {
-    icon: '⚡',
+    icon: '',
     title: 'Other Verified Digital Accounts',
     subtitle: 'Specialized digital assets, streaming accounts, and custom gaming handles',
-    badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+    badgeColor: 'bg-[#EDE9FE] text-[#5B4DF5] border-[#DDD6FE]'
   }
 };
 
@@ -251,7 +227,7 @@ const ListingSkeleton = React.memo(() => (
   </div>
 ));
 
-// Helper to read cached wallet balance safely
+// Helper to read cached wallet balance safely with user-specific keys
 const getCachedWalletBalance = (targetUid?: string): number => {
   try {
     const cachedUid = safeLocalStorage.getItem('zenet_wallet_user_id');
@@ -266,15 +242,32 @@ const getCachedWalletBalance = (targetUid?: string): number => {
 
     const effectiveUid = targetUid || cachedUid || profileUid;
     if (targetUid && cachedUid && cachedUid !== targetUid) {
+      // Check if we have UID-specific cached balance for targetUid
+      const userBal = safeLocalStorage.getItem(`zenet_cached_wallet_balance_${targetUid}`);
+      if (userBal !== null && userBal !== undefined && userBal !== '') {
+        const num = Number(userBal);
+        if (!isNaN(num) && num >= 0) return num;
+      }
       return 0; // different user
     }
 
+    // 1. Check user-specific cache key first for zero-latency retrieval
+    if (effectiveUid) {
+      const userSpecificBalStr = safeLocalStorage.getItem(`zenet_cached_wallet_balance_${effectiveUid}`);
+      if (userSpecificBalStr !== null && userSpecificBalStr !== undefined && userSpecificBalStr !== '') {
+        const num = Number(userSpecificBalStr);
+        if (!isNaN(num) && num >= 0) return num;
+      }
+    }
+
+    // 2. Check general cached balance
     const cachedBalStr = safeLocalStorage.getItem('zenet_cached_wallet_balance');
     if (cachedBalStr !== null && cachedBalStr !== undefined && cachedBalStr !== '') {
       const num = Number(cachedBalStr);
       if (!isNaN(num) && num >= 0) return num;
     }
 
+    // 3. Fallback to cached profile balance
     if (cachedProfile) {
       try {
         const p = JSON.parse(cachedProfile);
@@ -573,6 +566,10 @@ export default function App() {
   const [walletBalance, setWalletBalance] = useState<number>(() => {
     return getCachedWalletBalance();
   });
+  const [isWalletLoading, setIsWalletLoading] = useState<boolean>(() => {
+    const cached = getCachedWalletBalance();
+    return cached <= 0;
+  });
   const [walletTransactions, setWalletTransactions] = useState<WalletTransaction[]>([]);
   const [unreadTicketsCount, setUnreadTicketsCount] = useState<number>(0);
 
@@ -637,6 +634,8 @@ export default function App() {
       const safeBalance = isNaN(balance) ? 0 : balance;
       if (safeBalance > 0) {
         setWalletBalance((prev) => (prev !== safeBalance ? Math.max(prev, safeBalance) : prev));
+        setIsWalletLoading(false);
+        safeLocalStorage.setItem(`zenet_cached_wallet_balance_${user.uid}`, String(safeBalance));
         safeLocalStorage.setItem('zenet_cached_wallet_balance', String(safeBalance));
         safeLocalStorage.setItem('zenet_wallet_user_id', user.uid);
       }
@@ -689,18 +688,10 @@ export default function App() {
       if (confirmedBal !== null && !isNaN(confirmedBal)) {
         setWalletBalance(confirmedBal);
         setLatestWalletBalance(confirmedBal);
+        setIsWalletLoading(false);
+        safeLocalStorage.setItem(`zenet_cached_wallet_balance_${user.uid}`, String(confirmedBal));
         safeLocalStorage.setItem('zenet_cached_wallet_balance', String(confirmedBal));
         safeLocalStorage.setItem('zenet_wallet_user_id', user.uid);
-
-        // Keep both database records strictly in sync with the authoritative balance
-        const uCurrent = uSnap?.exists() ? Number((uSnap.data() as any).walletBalance ?? (uSnap.data() as any).balance) : null;
-        const wCurrent = wSnap?.exists() ? Number(wSnap.data().walletBalance ?? wSnap.data().balance) : null;
-        if (uCurrent !== confirmedBal && uSnap?.exists()) {
-          setDoc(userRef, { walletBalance: confirmedBal, balance: confirmedBal, updatedAt: new Date().toISOString() }, { merge: true }).catch(() => {});
-        }
-        if (wCurrent !== confirmedBal) {
-          setDoc(walletRef, { userId: user.uid, walletBalance: confirmedBal, balance: confirmedBal, updatedAt: new Date().toISOString() }, { merge: true }).catch(() => {});
-        }
       }
     } catch (err) {
       console.warn('Error refreshing profile and balance:', err);
@@ -730,33 +721,19 @@ export default function App() {
       }
     }
 
-    const newB = targetBalance !== null ? targetBalance : (walletBalance + credited);
+    // STRICT SECURITY: If transaction is unverified by server, reject crediting immediately
+    if (targetBalance === null) {
+      console.warn('[Wallet Funding] Unverified transaction rejected. No funds were credited.');
+      return;
+    }
+
+    const newB = targetBalance;
 
     setWalletBalance(newB);
     setLatestWalletBalance(newB);
     safeLocalStorage.setItem('zenet_cached_wallet_balance', String(newB));
     safeLocalStorage.setItem('zenet_wallet_user_id', user.uid);
     setUserProfile((prev) => prev ? { ...prev, walletBalance: newB, balance: newB } : prev);
-
-    // Immediately persist to both Firestore collections from client
-    try {
-      await Promise.all([
-        setDoc(doc(db, 'wallets', user.uid), {
-          userId: user.uid,
-          userEmail: user.email || '',
-          walletBalance: newB,
-          balance: newB,
-          updatedAt: new Date().toISOString()
-        }, { merge: true }),
-        setDoc(doc(db, 'users', user.uid), {
-          walletBalance: newB,
-          balance: newB,
-          updatedAt: new Date().toISOString()
-        }, { merge: true })
-      ]);
-    } catch (dbErr) {
-      console.warn('[Wallet Funding] Direct Firestore write notice:', dbErr);
-    }
 
     if (credited > 0) {
       setPaymentSuccessToast({
@@ -1169,6 +1146,16 @@ export default function App() {
           return fallbackProfile;
         });
 
+        // Immediately set wallet balance from user cache or mark as loading to prevent false ₦0 flash
+        const initialUserBal = getCachedWalletBalance(currentUser.uid);
+        if (initialUserBal > 0) {
+          setWalletBalance(initialUserBal);
+          setLatestWalletBalance(initialUserBal);
+          setIsWalletLoading(false);
+        } else {
+          setIsWalletLoading(true);
+        }
+
         // Sync user profile to Firestore & fetch role asynchronously in background
         const userRef = doc(db, 'users', currentUser.uid);
         const walletRef = doc(db, 'wallets', currentUser.uid);
@@ -1483,22 +1470,10 @@ export default function App() {
           setAndCacheUserProfile(profileData);
           setWalletBalance(safeExistingBal);
           setLatestWalletBalance(safeExistingBal);
+          setIsWalletLoading(false);
+          safeLocalStorage.setItem(`zenet_cached_wallet_balance_${currentUser.uid}`, String(safeExistingBal));
           safeLocalStorage.setItem('zenet_cached_wallet_balance', String(safeExistingBal));
           safeLocalStorage.setItem('zenet_wallet_user_id', currentUser.uid);
-
-          // Synchronize database records so neither document is ever missing or stale
-          const uCurrent = docSnap?.exists() ? Number((docSnap.data() as any).walletBalance ?? (docSnap.data() as any).balance) : null;
-          const wCurrent = walletSnap?.exists() ? Number(walletSnap.data().walletBalance ?? walletSnap.data().balance) : null;
-
-          if (wCurrent !== safeExistingBal || !walletSnap?.exists()) {
-            setDoc(walletRef, {
-              userId: currentUser.uid,
-              userEmail: currentUser.email || '',
-              walletBalance: safeExistingBal,
-              balance: safeExistingBal,
-              updatedAt: new Date().toISOString()
-            }, { merge: true }).catch(() => {});
-          }
 
           setAuthMode(null);
           setSessionExpiredNotice('');
@@ -1545,6 +1520,8 @@ export default function App() {
       } else {
         setAndCacheUserProfile(null);
         setUser(null);
+        setWalletBalance(0);
+        setIsWalletLoading(false);
         setActiveView('marketplace');
         setAuthLoading(false);
       }
@@ -1577,6 +1554,8 @@ export default function App() {
       activeBal = newBal;
       setWalletBalance(newBal);
       setLatestWalletBalance(newBal);
+      setIsWalletLoading(false);
+      safeLocalStorage.setItem(`zenet_cached_wallet_balance_${user.uid}`, String(newBal));
       safeLocalStorage.setItem('zenet_cached_wallet_balance', String(newBal));
       safeLocalStorage.setItem('zenet_wallet_user_id', user.uid);
       setUserProfile((prev) => (prev ? { ...prev, walletBalance: newBal, balance: newBal } : prev));
@@ -2170,11 +2149,11 @@ export default function App() {
     }
 
     // Pre-flight check: Is listing already marked sold or out of stock?
-    const inventoryAvailable = Array.isArray(listing.inventory)
+    const inventoryAvailable = Array.isArray(listing.inventory) && listing.inventory.length > 0
       ? listing.inventory.filter((acc: any) => (acc.status || '').toLowerCase() !== 'sold').length
       : undefined;
     const docStock = listing.stockCount !== undefined ? listing.stockCount : (listing.stock !== undefined ? listing.stock : 1);
-    const effectiveStock = inventoryAvailable !== undefined ? inventoryAvailable : docStock;
+    const effectiveStock = inventoryAvailable !== undefined ? Math.max(inventoryAvailable, docStock) : docStock;
 
     if (listing.status === 'sold' || effectiveStock <= 0) {
       alert('This listing is currently sold out. Please explore our other available accounts.');
@@ -2286,6 +2265,14 @@ export default function App() {
     inventoryList?: any[]
   ) => {
     if (!user) return;
+    const isOwner = Boolean(
+      isAuthorizedOwner(user, userProfile) ||
+      userProfile?.role === 'owner'
+    );
+    const initialApprovalStatus: 'approved' | 'pending' = isOwner ? 'approved' : 'pending';
+    const initialStatus: 'active' | 'reserved' = isOwner ? 'active' : 'reserved';
+    const nowIso = new Date().toISOString();
+
     const newDocRef = doc(collection(db, 'listings'));
     const fullListing: AccountListing = {
       ...listingData,
@@ -2293,13 +2280,18 @@ export default function App() {
       creatorId: user.uid,
       createdBy: user.uid,
       creatorEmail: user.email || '',
-      creatorRole: userProfile?.role || 'admin',
+      creatorRole: isOwner ? 'owner' : (userProfile?.role || 'admin'),
       sellerId: user.uid,
       owner_id: user.uid,
-      approvalStatus: 'pending',
-      status: 'reserved', // Stock is reserved pending owner review
+      approvalStatus: initialApprovalStatus,
+      status: initialStatus,
       featured: listingData.featured || false,
-      createdAt: new Date().toISOString()
+      createdAt: nowIso,
+      ...(isOwner ? {
+        approvedAt: nowIso,
+        approvedBy: user.email || 'Owner',
+        approvedPrice: listingData.price
+      } : {})
     };
 
     // Optimistically update local state
@@ -2308,44 +2300,65 @@ export default function App() {
     // Save document to Firestore 'listings' collection
     await setDoc(newDocRef, sanitizeFirestorePayload(fullListing));
 
-    // Create permanent notifications for Owner and Submitter
-    const nowIso = new Date().toISOString();
+    // Notifications:
+    // If Admin uploaded: Notify Owner of pending review, and notify Submitter of pending status
+    // If Owner uploaded: Product is already approved; notify Owner that product is published
     const submitterName = fullListing.sellerName || user.email?.split('@')[0] || 'Seller';
 
-    // 1. Permanent Notification for Owner (Immediate live notification)
-    try {
-      const ownerNotifId = `notif_owner_${newDocRef.id}_${Date.now()}`;
-      await setDoc(doc(db, 'user_notifications', ownerNotifId), {
-        id: ownerNotifId,
-        userId: 'owner',
-        userEmail: 'azeezmusharaf4@gmail.com',
-        title: 'New Stock Pending Approval',
-        message: `New stock submitted by ${submitterName} requires your approval.`,
-        type: 'stock_pending',
-        relatedId: newDocRef.id,
-        read: false,
-        createdAt: nowIso
-      });
-    } catch (e) {
-      console.warn('Owner notification creation notice:', e);
-    }
+    if (!isOwner) {
+      // 1. Permanent Notification for Owner (Requires Review)
+      try {
+        const ownerNotifId = `notif_owner_${newDocRef.id}_${Date.now()}`;
+        await setDoc(doc(db, 'user_notifications', ownerNotifId), {
+          id: ownerNotifId,
+          userId: 'owner',
+          userEmail: 'azeezmusharaf4@gmail.com',
+          title: 'New Stock Pending Approval',
+          message: `New stock submitted by ${submitterName} requires your approval.`,
+          type: 'stock_pending',
+          relatedId: newDocRef.id,
+          read: false,
+          createdAt: nowIso
+        });
+      } catch (e) {
+        console.warn('Owner notification creation notice:', e);
+      }
 
-    // 2. Permanent Notification for Submitter
-    try {
-      const subNotifId = `notif_sub_${newDocRef.id}_${Date.now()}`;
-      await setDoc(doc(db, 'user_notifications', subNotifId), {
-        id: subNotifId,
-        userId: user.uid,
-        userEmail: user.email || '',
-        title: 'Stock Submitted Successfully',
-        message: `Your stock submission "${fullListing.title}" has been submitted and is pending Owner approval.`,
-        type: 'stock_submitted',
-        relatedId: newDocRef.id,
-        read: false,
-        createdAt: nowIso
-      });
-    } catch (e) {
-      console.warn('Submitter notification creation notice:', e);
+      // 2. Permanent Notification for Admin Submitter
+      try {
+        const subNotifId = `notif_sub_${newDocRef.id}_${Date.now()}`;
+        await setDoc(doc(db, 'user_notifications', subNotifId), {
+          id: subNotifId,
+          userId: user.uid,
+          userEmail: user.email || '',
+          title: 'Stock Submitted Successfully',
+          message: `Your stock submission "${fullListing.title}" has been submitted and is pending Owner approval.`,
+          type: 'stock_submitted',
+          relatedId: newDocRef.id,
+          read: false,
+          createdAt: nowIso
+        });
+      } catch (e) {
+        console.warn('Submitter notification creation notice:', e);
+      }
+    } else {
+      // Owner uploaded: Notify Owner that product is active and published
+      try {
+        const ownerNotifId = `notif_owner_pub_${newDocRef.id}_${Date.now()}`;
+        await setDoc(doc(db, 'user_notifications', ownerNotifId), {
+          id: ownerNotifId,
+          userId: user.uid,
+          userEmail: user.email || 'azeezmusharaf4@gmail.com',
+          title: 'Product Published',
+          message: `Your product "${fullListing.title}" has been published and is now active in the marketplace.`,
+          type: 'stock_approved',
+          relatedId: newDocRef.id,
+          read: false,
+          createdAt: nowIso
+        });
+      } catch (e) {
+        console.warn('Owner published notification notice:', e);
+      }
     }
 
     // Save multi-stock inventory subcollection if provided
@@ -2921,6 +2934,7 @@ export default function App() {
             <VirtualNumbersView
               userProfile={userProfile || ({ uid: user?.uid || '', email: user?.email || '', username: user?.displayName || 'Guest', role: 'customer', walletBalance } as any)}
               walletBalance={walletBalance}
+              isWalletLoading={isWalletLoading}
               onRefreshProfile={refreshUserProfileAndBalance}
               onBackToMarketplace={handleBackToMarketplace}
               onOpenWallet={() => handleSelectView('wallet')}
@@ -3030,6 +3044,7 @@ export default function App() {
               user={user}
               userProfile={userProfile}
               walletBalance={walletBalance}
+              isWalletLoading={isWalletLoading}
               onBackToMarketplace={handleBackToMarketplace}
               onOpenWallet={() => handleSelectView('wallet')}
               onOpenAuth={(mode) => setAuthMode(mode)}
@@ -3060,6 +3075,7 @@ export default function App() {
               user={user}
               userProfile={userProfile}
               walletBalance={walletBalance}
+              isWalletLoading={isWalletLoading}
               ordersCount={purchases.length}
               savedCount={savedListingIds.length}
               unreadMessagesCount={inquiries.length}
@@ -3134,12 +3150,14 @@ export default function App() {
               user={user}
               userProfile={userProfile}
               walletBalance={walletBalance}
+              isWalletLoading={isWalletLoading}
               purchases={purchases}
               onBalanceChange={(newBal) => {
                 setWalletBalance(newBal);
                 setLatestWalletBalance(newBal);
                 setUserProfile((prev) => prev ? { ...prev, walletBalance: newBal } : prev);
               }}
+              onRefreshBalance={refreshUserProfileAndBalance}
               onOpenWallet={() => {
                 if (!user) {
                   setAuthMode('login');
@@ -3184,6 +3202,7 @@ export default function App() {
         onClose={() => navigateRoute({ walletModal: false })}
         user={user}
         walletBalance={walletBalance}
+        isWalletLoading={isWalletLoading}
         onAddFunds={handleAddWalletFunds}
         transactions={walletTransactions}
         initialTab={activeView === 'deposit-history' ? 'history' : 'fund'}
@@ -3348,17 +3367,33 @@ export default function App() {
             userProfile={userProfile}
             onClose={() => setAdminOpen(false)}
             onApproveListing={async (id) => {
+              if (!isOwner) return;
               const listingRef = doc(db, 'listings', id);
-              await setDoc(listingRef, { approvalStatus: 'approved', status: 'active' }, { merge: true });
+              const nowIso = new Date().toISOString();
+              await setDoc(listingRef, { 
+                approvalStatus: 'approved', 
+                status: 'active',
+                approvedBy: user?.email || 'Owner',
+                approvedAt: nowIso,
+                updatedAt: nowIso
+              }, { merge: true });
               setListings((prev) =>
-                prev.map((item) => (item.id === id ? { ...item, approvalStatus: 'approved', status: 'active' } : item))
+                prev.map((item) => (item.id === id ? { ...item, approvalStatus: 'approved', status: 'active', approvedBy: user?.email || 'Owner', approvedAt: nowIso } : item))
               );
             }}
             onRejectListing={async (id) => {
+              if (!isOwner) return;
               const listingRef = doc(db, 'listings', id);
-              await setDoc(listingRef, { approvalStatus: 'rejected' }, { merge: true });
+              const nowIso = new Date().toISOString();
+              await setDoc(listingRef, { 
+                approvalStatus: 'rejected', 
+                status: 'reserved',
+                rejectedBy: user?.email || 'Owner',
+                rejectedAt: nowIso,
+                updatedAt: nowIso
+              }, { merge: true });
               setListings((prev) =>
-                prev.map((item) => (item.id === id ? { ...item, approvalStatus: 'rejected' } : item))
+                prev.map((item) => (item.id === id ? { ...item, approvalStatus: 'rejected', status: 'reserved', rejectedBy: user?.email || 'Owner', rejectedAt: nowIso } : item))
               );
             }}
             onToggleFeatured={async (id, featured) => {
@@ -3388,6 +3423,7 @@ export default function App() {
           userProfile={userProfile}
           listing={buyingListing}
           walletBalance={walletBalance}
+          isWalletLoading={isWalletLoading}
           onClose={() => setBuyingListing(null)}
           onPaymentSuccess={handlePaymentSuccess}
           onOpenWallet={() => {
@@ -3518,6 +3554,7 @@ export default function App() {
           user={user}
           userProfile={userProfile}
           walletBalance={walletBalance}
+          isWalletLoading={isWalletLoading}
           isOwner={isOwner}
           isAdmin={isAdmin}
           onBalanceChange={(newBal) => {
@@ -3581,6 +3618,7 @@ export default function App() {
           user={user}
           userProfile={userProfile}
           walletBalance={walletBalance}
+          isWalletLoading={isWalletLoading}
           onBalanceChange={(newBal) => {
             setWalletBalance(newBal);
             setLatestWalletBalance(newBal);

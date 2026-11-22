@@ -49,11 +49,13 @@ import {
   Boxes,
   ShoppingBag
 } from 'lucide-react';
+import { AnimatedBalance } from './AnimatedBalance';
 
 interface ZenetUpdateViewProps {
   user: User | null;
   userProfile: UserProfile | null;
   walletBalance: number;
+  isWalletLoading?: boolean;
   onBackToMarketplace: () => void;
   onOpenWallet: () => void;
   onOpenAuth: (mode: 'login' | 'signup') => void;
@@ -74,6 +76,7 @@ export const ZenetUpdateView: React.FC<ZenetUpdateViewProps> = ({
   user,
   userProfile,
   walletBalance,
+  isWalletLoading = false,
   onBackToMarketplace,
   onOpenWallet,
   onOpenAuth,
@@ -541,7 +544,9 @@ export const ZenetUpdateView: React.FC<ZenetUpdateViewProps> = ({
         <div className="flex items-center space-x-3 self-end sm:self-auto">
           <div className="flex items-center space-x-2 bg-white border border-slate-200 px-3.5 py-1.5 rounded-xl shadow-xs">
             <span className="text-[10px] font-bold text-slate-500 uppercase">Wallet</span>
-            <span className="text-sm font-black text-slate-900 font-mono">₦{walletBalance.toLocaleString()}</span>
+            <span className="text-sm font-black text-slate-900 font-mono">
+              <AnimatedBalance value={walletBalance} isLoading={isWalletLoading && walletBalance <= 0} />
+            </span>
           </div>
           <button
             onClick={onOpenWallet}
@@ -561,7 +566,7 @@ export const ZenetUpdateView: React.FC<ZenetUpdateViewProps> = ({
               <span className="px-2.5 py-0.5 rounded-md bg-blue-50 border border-blue-200 text-blue-700 text-[10px] font-black uppercase tracking-wider">
                 ZENED U UPDATE SYSTEM
               </span>
-              <span className="px-2 py-0.5 rounded-md bg-pink-50 border border-pink-200 text-pink-700 text-[10px] font-black uppercase">
+              <span className="px-2.5 py-0.5 rounded-md bg-[#EDE9FE] border border-[#DDD6FE] text-[#5B4DF5] text-[10px] font-black uppercase">
                 Instant Auto-Delivery
               </span>
             </div>
@@ -626,7 +631,7 @@ export const ZenetUpdateView: React.FC<ZenetUpdateViewProps> = ({
             <ShoppingBag className="w-4 h-4" />
             <span>My Purchased Updates</span>
             {user && (
-              <span className={`px-1.5 py-0.5 rounded text-[10px] ${activeTab === 'my-orders' ? 'bg-white/20 text-white' : 'bg-pink-50 text-pink-700 border border-pink-200'}`}>
+              <span className={`px-1.5 py-0.5 rounded text-[10px] ${activeTab === 'my-orders' ? 'bg-white/20 text-white' : 'bg-[#EDE9FE] text-[#5B4DF5] border border-[#DDD6FE]'}`}>
                 {myOrders.length}
               </span>
             )}
@@ -731,23 +736,27 @@ export const ZenetUpdateView: React.FC<ZenetUpdateViewProps> = ({
                     className="group relative flex flex-col justify-between rounded-2xl bg-white border border-slate-200 hover:border-blue-300 transition-all duration-300 overflow-hidden shadow-xs hover:shadow-md"
                   >
                     {/* Top Image Container with Visual Backdrop */}
-                    <div className="relative w-full h-52 sm:h-56 bg-slate-100 overflow-hidden flex items-center justify-center">
+                    <div className="relative w-full h-52 sm:h-56 bg-[#F8F7FD] overflow-hidden border-b border-[#EBE7F7] flex items-center justify-center">
                       {product.imageUrl ? (
-                        <img
-                          src={product.imageUrl}
-                          alt={product.name}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                          referrerPolicy="no-referrer"
-                          onError={(e) => {
-                            // Fallback if image breaks
-                            (e.target as HTMLElement).style.display = 'none';
-                          }}
-                        />
+                        <>
+                          <img
+                            src={product.imageUrl}
+                            alt=""
+                            aria-hidden="true"
+                            className="absolute inset-0 w-full h-full object-cover blur-xl opacity-20 pointer-events-none scale-105"
+                          />
+                          <img
+                            src={product.imageUrl}
+                            alt={product.name}
+                            className="relative z-10 max-h-full max-w-full w-auto h-auto object-contain p-2 transition-none"
+                            referrerPolicy="no-referrer"
+                          />
+                        </>
                       ) : (
-                        <div className="w-full h-full flex flex-col items-center justify-center bg-slate-50 p-4 text-center">
-                          <Sparkles className="w-10 h-10 text-blue-500 mb-2" />
+                        <div className="w-full h-full flex flex-col items-center justify-center bg-[#F8F7FD] p-4 text-center">
+                          <Sparkles className="w-10 h-10 text-[#5B4DF5] mb-2" />
                           <span className="text-xs font-black text-slate-500 uppercase tracking-widest">
-                            {product.category || 'ZENED UPDATE'}
+                            {product.category || 'ZENET TOOLS'}
                           </span>
                         </div>
                       )}
@@ -758,11 +767,11 @@ export const ZenetUpdateView: React.FC<ZenetUpdateViewProps> = ({
                           {product.category || 'Update'}
                         </span>
                         {isOutOfStock ? (
-                          <span className="px-2 py-1 rounded-lg bg-pink-600 backdrop-blur-md text-white text-[10px] font-black uppercase shadow-xs">
+                          <span className="px-2 py-1 rounded-lg bg-red-600 backdrop-blur-md text-white text-[10px] font-black uppercase shadow-xs">
                             Out of Stock
                           </span>
                         ) : (
-                          <span className="px-2 py-1 rounded-lg bg-blue-600 backdrop-blur-md text-white text-[10px] font-black uppercase shadow-xs flex items-center space-x-1">
+                          <span className="px-2 py-1 rounded-lg bg-[#5B4DF5] backdrop-blur-md text-white text-[10px] font-black uppercase shadow-xs flex items-center space-x-1">
                             <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
                             <span>In Stock ({product.stock ?? 'Available'})</span>
                           </span>
@@ -886,7 +895,7 @@ export const ZenetUpdateView: React.FC<ZenetUpdateViewProps> = ({
                           <img
                             src={order.productImage}
                             alt={order.productName}
-                            className="w-full h-full object-cover"
+                            className="w-full h-full object-contain p-1 bg-[#F8F7FD]"
                             referrerPolicy="no-referrer"
                           />
                         ) : (
@@ -961,8 +970,8 @@ export const ZenetUpdateView: React.FC<ZenetUpdateViewProps> = ({
             {/* Modal Body Form */}
             <form onSubmit={handleSaveProduct} className="p-6 overflow-y-auto space-y-4 flex-1">
               {formError && (
-                <div className="p-3.5 rounded-xl bg-pink-50 border border-pink-200 text-pink-700 text-xs flex items-center space-x-2">
-                  <AlertCircle className="w-4 h-4 shrink-0 text-pink-600" />
+                <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center space-x-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
                   <span>{formError}</span>
                 </div>
               )}
@@ -1111,13 +1120,13 @@ export const ZenetUpdateView: React.FC<ZenetUpdateViewProps> = ({
                     <img
                       src={formImageUrl}
                       alt="Preview"
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-contain p-2 bg-[#F8F7FD]"
                       referrerPolicy="no-referrer"
                     />
                     <button
                       type="button"
                       onClick={() => setFormImageUrl('')}
-                      className="absolute top-2 right-2 p-1 rounded-full bg-slate-900/80 text-white hover:bg-pink-600 transition cursor-pointer"
+                      className="absolute top-2 right-2 p-1 rounded-full bg-slate-900/80 text-white hover:bg-red-600 transition cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -1126,13 +1135,13 @@ export const ZenetUpdateView: React.FC<ZenetUpdateViewProps> = ({
               </div>
 
               {/* CRITICAL: Secret Delivery Information Field */}
-              <div className="space-y-1.5 bg-blue-50/60 border border-blue-200 p-4 rounded-2xl">
+              <div className="space-y-1.5 bg-[#F8F7FD] border border-[#DDD6FE] p-4 rounded-2xl">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-black text-blue-900 uppercase tracking-wider flex items-center space-x-1.5">
-                    <Lock className="w-3.5 h-3.5 text-blue-600" />
+                  <label className="text-xs font-black text-[#0F172A] uppercase tracking-wider flex items-center space-x-1.5">
+                    <Lock className="w-3.5 h-3.5 text-[#5B4DF5]" />
                     <span>Secret Delivery Information *</span>
                   </label>
-                  <span className="text-[10px] font-bold text-pink-600 uppercase bg-pink-50 px-2 py-0.5 rounded border border-pink-200">
+                  <span className="text-[10px] font-bold text-[#5B4DF5] uppercase bg-[#EDE9FE] px-2 py-0.5 rounded border border-[#DDD6FE]">
                     🔒 STRICTLY PRIVATE
                   </span>
                 </div>
@@ -1201,7 +1210,7 @@ export const ZenetUpdateView: React.FC<ZenetUpdateViewProps> = ({
                   <img
                     src={confirmingProduct.imageUrl}
                     alt={confirmingProduct.name}
-                    className="w-12 h-12 rounded-xl object-cover"
+                    className="w-12 h-12 rounded-xl object-contain bg-[#F8F7FD] p-1 border border-[#EBE7F7]"
                     referrerPolicy="no-referrer"
                   />
                 ) : (
@@ -1224,7 +1233,9 @@ export const ZenetUpdateView: React.FC<ZenetUpdateViewProps> = ({
                 </div>
                 <div className="flex justify-between text-slate-600">
                   <span>Your Current Balance:</span>
-                  <span className="font-black text-blue-600 font-mono">₦{walletBalance.toLocaleString()}</span>
+                  <span className="font-black text-blue-600 font-mono">
+                    <AnimatedBalance value={walletBalance} isLoading={isWalletLoading && walletBalance <= 0} />
+                  </span>
                 </div>
                 <div className="flex justify-between text-slate-600 pt-1 border-t border-slate-200">
                   <span>Balance After Purchase:</span>
@@ -1424,11 +1435,11 @@ export const ZenetUpdateView: React.FC<ZenetUpdateViewProps> = ({
       {insufficientFundsFor && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
           <div
-            className="relative w-full max-w-md bg-white border border-pink-200 rounded-3xl shadow-2xl p-6 space-y-4 text-slate-800"
+            className="relative w-full max-w-md bg-white border border-red-200 rounded-3xl shadow-2xl p-6 space-y-4 text-slate-800"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center space-x-3">
-              <div className="p-3 rounded-2xl bg-pink-50 border border-pink-200 text-pink-600">
+              <div className="p-3 rounded-2xl bg-red-50 border border-red-200 text-red-600">
                 <AlertCircle className="w-6 h-6" />
               </div>
               <div>
@@ -1446,11 +1457,13 @@ export const ZenetUpdateView: React.FC<ZenetUpdateViewProps> = ({
               </div>
               <div className="flex justify-between text-slate-600">
                 <span>Current Balance:</span>
-                <span className="font-black text-pink-600 font-mono">₦{walletBalance.toLocaleString()}</span>
+                <span className="font-black text-slate-900 font-mono">
+                  <AnimatedBalance value={walletBalance} isLoading={isWalletLoading && walletBalance <= 0} />
+                </span>
               </div>
               <div className="flex justify-between text-slate-600 pt-2 border-t border-slate-200">
                 <span>Shortage:</span>
-                <span className="font-black text-pink-600 font-mono">
+                <span className="font-black text-red-600 font-mono">
                   ₦{(insufficientFundsFor.price - walletBalance).toLocaleString()}
                 </span>
               </div>

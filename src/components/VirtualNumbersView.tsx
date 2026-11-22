@@ -30,6 +30,7 @@ import { UserProfile } from '../types';
 import { sanitizeApiErrorMessage, isValidOtpCode, resolveCountryInfo, getNetlifyFunctionFallback } from '../utils/api';
 import { copyToClipboard } from '../utils/clipboard';
 import { ServiceLogo } from './ServiceLogo';
+import { AnimatedBalance } from './AnimatedBalance';
 
 export interface PriceOption {
   optionId: string;
@@ -55,6 +56,7 @@ export interface PricingSettings {
 interface VirtualNumbersViewProps {
   userProfile: UserProfile;
   walletBalance: number;
+  isWalletLoading?: boolean;
   onRefreshProfile: () => void;
   onBackToMarketplace: () => void;
   onOpenWallet: () => void;
@@ -64,6 +66,7 @@ interface VirtualNumbersViewProps {
 export const VirtualNumbersView: React.FC<VirtualNumbersViewProps> = ({
   userProfile,
   walletBalance,
+  isWalletLoading = false,
   onRefreshProfile,
   onBackToMarketplace,
   onOpenWallet,
@@ -1093,7 +1096,7 @@ export const VirtualNumbersView: React.FC<VirtualNumbersViewProps> = ({
           <div className="flex items-center space-x-2 bg-[#FAF8FE] border border-[#E9E2FA] px-3.5 py-1.5 rounded-2xl zenet-card-interactive">
             <span className="text-xs font-medium text-[#64748B]">Balance:</span>
             <span className="text-sm font-black text-[#6D28D9]">
-              ₦{Number(walletBalance || 0).toLocaleString()}
+              <AnimatedBalance value={walletBalance} isLoading={isWalletLoading && walletBalance <= 0} />
             </span>
             <button
               onClick={onOpenWallet}

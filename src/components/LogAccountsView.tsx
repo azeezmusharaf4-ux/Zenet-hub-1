@@ -13,6 +13,7 @@ import { UserProfile, AccountListing, CategoryType } from '../types';
 import { isAuthorizedOwner } from '../lib/authorizedOwners';
 import { isPublicActiveListing } from '../utils/listingVisibility';
 import { ListingCard } from './ListingCard';
+import { getPlatformConfig } from './PlatformIcon';
 
 interface LogAccountsViewProps {
   userProfile: UserProfile;
@@ -35,18 +36,18 @@ interface LogAccountsViewProps {
   onDeleteListing?: (listingId: string) => void;
 }
 
-const LOG_CATEGORIES: { name: CategoryType | 'All'; label: string; countColor: string }[] = [
-  { name: 'All', label: 'All Logs', countColor: 'text-purple-400' },
-  { name: 'Facebook', label: 'Facebook Logs', countColor: 'text-blue-400' },
-  { name: 'Instagram', label: 'Instagram', countColor: 'text-pink-400' },
-  { name: 'TikTok', label: 'TikTok Logs', countColor: 'text-cyan-400' },
-  { name: 'Gmail', label: 'Gmail / Google', countColor: 'text-red-400' },
-  { name: 'Twitter/X', label: 'Twitter/X', countColor: 'text-slate-200' },
-  { name: 'Telegram', label: 'Telegram Logs', countColor: 'text-sky-400' },
-  { name: 'Discord', label: 'Discord', countColor: 'text-indigo-400' },
-  { name: 'WhatsApp', label: 'WhatsApp', countColor: 'text-emerald-400' },
-  { name: 'YouTube', label: 'YouTube Logs', countColor: 'text-rose-500' },
-  { name: 'Other', label: 'Other Accounts', countColor: 'text-purple-300' }
+const LOG_CATEGORIES: { name: CategoryType | 'All'; label: string }[] = [
+  { name: 'All', label: 'All Logs' },
+  { name: 'Facebook', label: 'Facebook Logs' },
+  { name: 'Instagram', label: 'Instagram Logs' },
+  { name: 'TikTok', label: 'TikTok Logs' },
+  { name: 'YouTube', label: 'YouTube Logs' },
+  { name: 'Gmail', label: 'Gmail / Google' },
+  { name: 'Twitter/X', label: 'Twitter/X' },
+  { name: 'Telegram', label: 'Telegram Logs' },
+  { name: 'Discord', label: 'Discord' },
+  { name: 'WhatsApp', label: 'WhatsApp' },
+  { name: 'Other', label: 'Other Accounts' }
 ];
 
 export const LogAccountsView: React.FC<LogAccountsViewProps> = ({
@@ -124,11 +125,11 @@ export const LogAccountsView: React.FC<LogAccountsViewProps> = ({
   }, [listings]);
 
   return (
-    <div className="w-full max-w-full space-y-6">
+    <div className="w-full max-w-full min-w-0 overflow-x-hidden space-y-5 sm:space-y-6">
       
       {/* Top Header Navigation */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#EDE9FE]">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <button
             onClick={onBackToMarketplace}
             className="flex items-center gap-2 text-[#0F172A] hover:text-[#7C3AED] font-black text-xs transition bg-white hover:bg-[#FAF8FE] px-4 py-2.5 rounded-xl border border-[#DDD6FE] hover:border-[#7C3AED] cursor-pointer shadow-xs"
@@ -145,9 +146,9 @@ export const LogAccountsView: React.FC<LogAccountsViewProps> = ({
       </div>
 
       {/* Headline banner */}
-      <div className="space-y-1.5">
+      <div className="space-y-1.5 min-w-0">
         <h3 className="font-black text-[#0F172A] text-lg sm:text-xl flex items-center gap-2 tracking-tight">
-          <Database className="w-5 h-5 text-[#7C3AED]" />
+          <Database className="w-5 h-5 text-[#7C3AED] shrink-0" />
           <span>Premium Log Accounts Store</span>
         </h3>
         <p className="text-xs text-[#475569] font-medium leading-relaxed max-w-2xl">
@@ -156,10 +157,10 @@ export const LogAccountsView: React.FC<LogAccountsViewProps> = ({
       </div>
 
       {/* Search & Tactical Filtering Tools */}
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3.5 sm:gap-4 min-w-0 max-w-full">
         
         {/* Sleek Search Bar */}
-        <div className="relative w-full">
+        <div className="relative w-full min-w-0">
           <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-[#7C3AED]">
             <Search className="w-4.5 h-4.5" />
           </div>
@@ -173,13 +174,14 @@ export const LogAccountsView: React.FC<LogAccountsViewProps> = ({
         </div>
 
         {/* Horizontal Category Filtering Bar */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar w-full max-w-full">
           {LOG_CATEGORIES.map((cat) => {
             const count = cat.name === 'All' 
               ? listings.filter(isPublicActiveListing).length 
               : (categoryCounts[cat.name] || 0);
             
             const isSelected = categoryFilter === cat.name;
+            const platformConfig = cat.name !== 'All' ? getPlatformConfig(cat.name) : null;
 
             return (
               <button
@@ -191,6 +193,15 @@ export const LogAccountsView: React.FC<LogAccountsViewProps> = ({
                     : 'bg-white hover:bg-[#FAF8FE] text-[#1E192E] hover:text-[#7C3AED] border-[#DDD6FE] shadow-xs'
                 }`}
               >
+                {platformConfig ? (
+                  <div className="w-5 h-5 shrink-0 flex items-center justify-center">
+                    {platformConfig.iconSvg}
+                  </div>
+                ) : (
+                  <div className="w-5 h-5 rounded-md bg-[#7C3AED] flex items-center justify-center p-0.5 text-white shrink-0 shadow-2xs">
+                    <Globe className="w-3.5 h-3.5" />
+                  </div>
+                )}
                 <span>{cat.label}</span>
                 <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-md ${
                   isSelected ? 'bg-white/25 text-white' : 'bg-[#EDE9FE] text-[#7C3AED] border border-[#DDD6FE]'
@@ -229,7 +240,7 @@ export const LogAccountsView: React.FC<LogAccountsViewProps> = ({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-5 w-full min-w-0">
           {filteredAndSortedListings.map((item) => (
             <ListingCard
               key={item.id}

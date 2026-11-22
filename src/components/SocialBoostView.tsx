@@ -35,7 +35,6 @@ import {
   Linkedin,
   Globe,
   Sliders,
-  DollarSign,
   Radio,
   ExternalLink
 } from 'lucide-react';
@@ -43,11 +42,13 @@ import { doc, onSnapshot } from 'firebase/firestore';
 import { User } from 'firebase/auth';
 import { UserProfile, SocialBoostService, SocialBoostOrder } from '../types';
 import { auth, db, getSafeIdToken } from '../lib/firebase';
+import { AnimatedBalance } from './AnimatedBalance';
 import { safeApiFetch, sanitizeApiErrorMessage } from '../utils/api';
 import { copyToClipboard } from '../utils/clipboard';
 import { safeLocalStorage } from '../utils/storage';
 import { isAuthorizedOwner, isAuthorizedOwnerEmail, isAuthorizedOwnerUid } from '../lib/authorizedOwners';
 import { SocialBoostPricingManager } from './SocialBoostPricingManager';
+import { TikTokOfficialLogo } from './PlatformIcon';
 
 export interface TikTokServiceSetting {
   id: string;
@@ -66,10 +67,8 @@ export const SETTINGS_SERVICES_LIST = [
 ];
 
 // TikTok Vector Icon Component
-export const TikTokIcon: React.FC<{ className?: string }> = ({ className = "w-6 h-6 text-white" }) => (
-  <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
-    <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.29 0 .56.04.83.12V9.3a6.33 6.33 0 0 0-1-.08 6.26 6.26 0 1 0 6.26 6.26V9.05a8.21 8.21 0 0 0 5.02 1.74V7.33a4.84 4.84 0 0 1-1-.64z" />
-  </svg>
+export const TikTokIcon: React.FC<{ className?: string }> = ({ className = "w-6 h-6" }) => (
+  <TikTokOfficialLogo className={className} />
 );
 
 // WhatsApp Vector Icon Component
@@ -1016,6 +1015,7 @@ interface SocialBoostViewProps {
   user: User | null;
   userProfile: UserProfile | null;
   walletBalance: number;
+  isWalletLoading?: boolean;
   onRefreshProfile?: () => Promise<void> | void;
   onBackToMarketplace: () => void;
   onOpenWallet: () => void;
@@ -1027,6 +1027,7 @@ export const SocialBoostView: React.FC<SocialBoostViewProps> = ({
   user,
   userProfile,
   walletBalance,
+  isWalletLoading = false,
   onRefreshProfile,
   onBackToMarketplace,
   onOpenWallet,
@@ -1775,10 +1776,10 @@ export const SocialBoostView: React.FC<SocialBoostViewProps> = ({
   const getTypeIcon = (type?: string) => {
     const lower = (type || '').toLowerCase();
     if (lower.includes('follower')) return <Users className="w-3.5 h-3.5 text-purple-600" />;
-    if (lower.includes('like') || lower.includes('reaction')) return <Heart className="w-3.5 h-3.5 text-rose-500" />;
+    if (lower.includes('like') || lower.includes('reaction')) return <Heart className="w-3.5 h-3.5 text-purple-600" />;
     if (lower.includes('comment')) return <MessageSquare className="w-3.5 h-3.5 text-amber-500" />;
     if (lower.includes('share') || lower.includes('repost')) return <Share2 className="w-3.5 h-3.5 text-emerald-500" />;
-    if (lower.includes('favorite') || lower.includes('save') || lower.includes('bookmark')) return <Bookmark className="w-3.5 h-3.5 text-pink-500" />;
+    if (lower.includes('favorite') || lower.includes('save') || lower.includes('bookmark')) return <Bookmark className="w-3.5 h-3.5 text-indigo-500" />;
     if (lower.includes('view') || lower.includes('play') || lower.includes('stream')) return <Eye className="w-3.5 h-3.5 text-blue-500" />;
     if (lower.includes('member') || lower.includes('subscriber')) return <Users className="w-3.5 h-3.5 text-indigo-600" />;
     return <Zap className="w-3.5 h-3.5 text-indigo-500" />;
@@ -2411,7 +2412,7 @@ export const SocialBoostView: React.FC<SocialBoostViewProps> = ({
               <Wallet className="w-4 h-4 text-[#7C3AED]" />
               <span className="text-xs text-[#64748B] font-medium hidden sm:inline">Balance:</span>
               <span className="text-xs sm:text-sm font-black text-[#0F172A]">
-                ₦{walletBalance.toLocaleString()}
+                <AnimatedBalance value={walletBalance} isLoading={isWalletLoading && walletBalance <= 0} />
               </span>
               <button
                 type="button"
@@ -2439,17 +2440,6 @@ export const SocialBoostView: React.FC<SocialBoostViewProps> = ({
 
         {/* Header Section */}
         <div className="mb-8">
-          <div className="flex flex-wrap items-center gap-2 mb-2">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 text-[#7C3AED] border border-purple-200 text-xs font-semibold">
-              <Sparkles className="w-3.5 h-3.5 text-[#7C3AED]" />
-              <span>Automated Social Boosting</span>
-              <span className="ml-1 px-1.5 py-0.5 bg-emerald-600 text-white text-[9px] font-black rounded-sm uppercase tracking-wider">Instant API</span>
-            </div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">
-              <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Live Rate: ₦1,348.45 / $1 USD • 0% Markup</span>
-            </div>
-          </div>
           <h1 className="text-2xl sm:text-3xl font-black text-[#0F172A] tracking-tight">
             Social Media Boost
           </h1>
@@ -2661,7 +2651,7 @@ export const SocialBoostView: React.FC<SocialBoostViewProps> = ({
               <Wallet className="w-4 h-4 text-[#7C3AED]" />
               <span className="text-xs text-[#64748B] font-medium hidden sm:inline">Balance:</span>
               <span className="text-xs sm:text-sm font-black text-[#0F172A]">
-                ₦{walletBalance.toLocaleString()}
+                <AnimatedBalance value={walletBalance} isLoading={isWalletLoading && walletBalance <= 0} />
               </span>
               <button
                 type="button"
@@ -2836,7 +2826,9 @@ export const SocialBoostView: React.FC<SocialBoostViewProps> = ({
             </div>
             <div className="flex items-center justify-between text-[11px] pt-1 border-t border-purple-200/60">
               <span className="text-[#64748B] font-semibold">Your Wallet Balance:</span>
-              <span className="font-extrabold text-[#0F172A]">₦{walletBalance.toLocaleString()}</span>
+              <span className="font-extrabold text-[#0F172A]">
+                <AnimatedBalance value={walletBalance} isLoading={isWalletLoading && walletBalance <= 0} />
+              </span>
             </div>
           </div>
 
@@ -2919,7 +2911,7 @@ export const SocialBoostView: React.FC<SocialBoostViewProps> = ({
             <Wallet className="w-4 h-4 text-[#7C3AED]" />
             <span className="text-xs text-[#64748B] font-medium hidden sm:inline">Balance:</span>
             <span className="text-xs sm:text-sm font-black text-[#0F172A]">
-              ₦{walletBalance.toLocaleString()}
+              <AnimatedBalance value={walletBalance} isLoading={isWalletLoading && walletBalance <= 0} />
             </span>
             <button
               type="button"

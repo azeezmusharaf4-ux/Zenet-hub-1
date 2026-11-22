@@ -3,7 +3,26 @@ import legacy from '@vitejs/plugin-legacy';
 import react from '@vitejs/plugin-react';
 import autoprefixer from 'autoprefixer';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import {defineConfig, Plugin} from 'vite';
+
+const __filename = (() => {
+  try {
+    if (typeof import.meta !== 'undefined' && import.meta?.url) {
+      return fileURLToPath(import.meta.url);
+    }
+  } catch {}
+  return '';
+})();
+
+const __dirname = (() => {
+  try {
+    if (typeof import.meta !== 'undefined' && import.meta?.url) {
+      return path.dirname(fileURLToPath(import.meta.url));
+    }
+  } catch {}
+  return process.cwd();
+})();
 
 /**
  * High-precision converter transforming modern OKLCH color strings into universally

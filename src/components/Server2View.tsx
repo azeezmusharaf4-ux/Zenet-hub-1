@@ -43,8 +43,10 @@ import { UserProfile, SocialBoostService, SocialBoostOrder, SocialBoostPricingSe
 import { auth, getSafeIdToken } from '../lib/firebase';
 import { safeApiFetch, sanitizeApiErrorMessage } from '../utils/api';
 import { copyToClipboard } from '../utils/clipboard';
+import { TikTokOfficialLogo } from './PlatformIcon';
 import { CountrySelectModal } from './CountrySelectModal';
 import { ServiceSelectModal } from './ServiceSelectModal';
+import { AnimatedBalance } from './AnimatedBalance';
 
 export type Server2Page = 'front' | 'buy-numbers' | 'boost-accounts';
 
@@ -53,6 +55,7 @@ interface Server2ViewProps {
   hideSwitcherTabs?: boolean;
   userProfile: UserProfile | null;
   walletBalance: number;
+  isWalletLoading?: boolean;
   onRefreshProfile?: () => Promise<void>;
   onBackToMarketplace: () => void;
   onOpenWallet: () => void;
@@ -159,7 +162,7 @@ interface PlatformItem {
 const SMM_PLATFORMS: PlatformItem[] = [
   { id: 'instagram', name: 'Instagram', icon: Instagram, iconColor: 'text-[#E1306C]' },
   { id: 'facebook', name: 'Facebook', icon: Facebook, iconColor: 'text-[#1877F2]' },
-  { id: 'tiktok', name: 'TikTok', icon: Music2, iconColor: 'text-[#00F2FE]' },
+  { id: 'tiktok', name: 'TikTok', icon: TikTokOfficialLogo, iconColor: 'text-white' },
   { id: 'youtube', name: 'YouTube', icon: Youtube, iconColor: 'text-[#FF0000]' },
   { id: 'twitter', name: 'Twitter', icon: Twitter, iconColor: 'text-[#1DA1F2]' },
   { id: 'telegram', name: 'Telegram', icon: Send, iconColor: 'text-[#0088CC]' },
@@ -176,6 +179,7 @@ export const Server2View: React.FC<Server2ViewProps> = ({
   hideSwitcherTabs = false,
   userProfile,
   walletBalance,
+  isWalletLoading = false,
   onRefreshProfile,
   onBackToMarketplace,
   onOpenWallet,
@@ -924,7 +928,7 @@ export const Server2View: React.FC<Server2ViewProps> = ({
                 AVAILABLE BALANCE
               </span>
               <span className="text-2xl sm:text-3xl font-bold text-[#171329] font-mono">
-                ₦{walletBalance.toLocaleString()}
+                <AnimatedBalance value={walletBalance} isLoading={isWalletLoading && walletBalance <= 0} />
               </span>
             </div>
             <div className="text-right">
@@ -1527,7 +1531,7 @@ export const Server2View: React.FC<Server2ViewProps> = ({
                 AVAILABLE BALANCE
               </span>
               <span className="text-xl sm:text-2xl font-bold text-[#171329] font-mono">
-                ₦{walletBalance.toLocaleString()}
+                <AnimatedBalance value={walletBalance} isLoading={isWalletLoading && walletBalance <= 0} />
               </span>
             </div>
             <button

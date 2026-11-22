@@ -398,7 +398,7 @@ export const AdminWalletsView: React.FC<AdminWalletsViewProps> = ({
 
   // 2. AUTHORIZED ADMIN WALLET OVERRIDE WORKSPACE
   return (
-    <div id="admin-wallets-workbench" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <div id="admin-wallets-workbench" className="w-full max-w-full min-w-0 mx-auto p-0 sm:p-2 space-y-4 sm:space-y-6 overflow-x-hidden">
       {/* Header Banner */}
       <div className="bg-white border border-purple-200 rounded-3xl p-5 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-sm">
         <div className="flex items-start sm:items-center gap-4">

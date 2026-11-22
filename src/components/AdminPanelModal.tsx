@@ -71,9 +71,10 @@ import {
   Building2,
   Check,
   Clock,
-  Mail
+  Mail,
+  ChevronDown
 } from 'lucide-react';
-const AdminWalletsView = React.lazy(() => import('./AdminWalletsView').then(m => ({ default: m.AdminWalletsView })));
+import { AdminWalletsView } from './AdminWalletsView';
 
 interface AdminPanelModalProps {
   listings: AccountListing[];
@@ -487,8 +488,8 @@ const AdminEditListingModal: React.FC<AdminEditListingModalProps> = ({
         </div>
 
         {error && (
-          <div className="p-3 bg-pink-50 border border-pink-200 text-pink-700 rounded-xl text-xs flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 text-pink-600" />
+          <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
             <span>{error}</span>
           </div>
         )}
@@ -670,12 +671,12 @@ const AdminEditListingModal: React.FC<AdminEditListingModalProps> = ({
 
               {/* Stock count badges */}
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-1 bg-blue-50 border border-blue-200 rounded-lg text-blue-700 text-xs font-bold flex items-center gap-1">
-                  <span className="w-2 h-2 rounded-full bg-blue-600 animate-pulse" />
+                <span className="px-2.5 py-1 bg-[#EDE9FE] border border-[#DDD6FE] rounded-lg text-[#5B4DF5] text-xs font-bold flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-[#5B4DF5] animate-pulse" />
                   Available: {inventory.filter(i => (i.status || '').toLowerCase() !== 'sold').length}
                 </span>
                 {inventory.some(i => (i.status || '').toLowerCase() === 'sold') && (
-                  <span className="px-2.5 py-1 bg-pink-50 border border-pink-200 rounded-lg text-pink-700 text-xs font-bold">
+                  <span className="px-2.5 py-1 bg-slate-100 border border-slate-200 rounded-lg text-slate-700 text-xs font-bold">
                     Sold: {inventory.filter(i => (i.status || '').toLowerCase() === 'sold').length}
                   </span>
                 )}
@@ -798,7 +799,7 @@ const AdminEditListingModal: React.FC<AdminEditListingModalProps> = ({
                     onClick={() => setStockFilterTab('sold')}
                     className={`px-2 py-0.5 rounded transition cursor-pointer ${
                       stockFilterTab === 'sold'
-                        ? 'bg-pink-600 text-white shadow-xs'
+                        ? 'bg-slate-800 text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -809,7 +810,7 @@ const AdminEditListingModal: React.FC<AdminEditListingModalProps> = ({
                     onClick={() => setStockFilterTab('all')}
                     className={`px-2 py-0.5 rounded transition cursor-pointer ${
                       stockFilterTab === 'all'
-                        ? 'bg-blue-600 text-white shadow-xs'
+                        ? 'bg-[#5B4DF5] text-white shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -842,7 +843,7 @@ const AdminEditListingModal: React.FC<AdminEditListingModalProps> = ({
                           key={item.id}
                           className={`border p-2.5 rounded-lg flex items-center justify-between gap-3 text-xs ${
                             isSold
-                              ? 'bg-pink-50/40 border-pink-200/60 opacity-80'
+                              ? 'bg-slate-100/70 border-slate-200/80 opacity-80'
                               : 'bg-white border-slate-200'
                           }`}
                         >
@@ -850,7 +851,7 @@ const AdminEditListingModal: React.FC<AdminEditListingModalProps> = ({
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <span className="text-slate-400 text-[10px] font-bold">#{idx + 1}</span>
                               <span 
-                                className="text-slate-900 font-mono font-bold break-all select-all hover:text-blue-600 flex items-center gap-1 cursor-pointer"
+                                className="text-slate-900 font-mono font-bold break-all select-all hover:text-[#5B4DF5] flex items-center gap-1 cursor-pointer"
                                 onClick={() => {
                                   const val = item.accountEmail || item.delivery_value || '';
                                   if (val) {
@@ -860,25 +861,25 @@ const AdminEditListingModal: React.FC<AdminEditListingModalProps> = ({
                                 title="Click to copy Login/Email"
                               >
                                 <span>{item.accountEmail || item.delivery_value || 'Stock Item'}</span>
-                                <Copy className="w-2.5 h-2.5 text-blue-500 opacity-60" />
+                                <Copy className="w-2.5 h-2.5 text-[#5B4DF5] opacity-60" />
                               </span>
                               {item.accountPassword && (
                                 <span 
-                                  className="text-slate-600 font-mono select-all hover:text-blue-600 flex items-center gap-1 cursor-pointer bg-slate-100 px-1 py-0.5 rounded border border-slate-200 text-[11px]"
+                                  className="text-slate-600 font-mono select-all hover:text-[#5B4DF5] flex items-center gap-1 cursor-pointer bg-slate-100 px-1 py-0.5 rounded border border-slate-200 text-[11px]"
                                   onClick={() => {
                                     copyToClipboard(item.accountPassword);
                                   }}
                                   title="Click to copy Password"
                                 >
                                   <span>•</span>
-                                  <strong className="text-blue-700 font-bold">{item.accountPassword}</strong>
-                                  <Copy className="w-2.5 h-2.5 text-blue-500 opacity-60" />
+                                  <strong className="text-[#5B4DF5] font-bold">{item.accountPassword}</strong>
+                                  <Copy className="w-2.5 h-2.5 text-[#5B4DF5] opacity-60" />
                                 </span>
                               )}
                               <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded uppercase ${
                                 isSold
-                                  ? 'bg-pink-50 text-pink-700 border border-pink-200'
-                                  : 'bg-blue-50 text-blue-700 border border-blue-200'
+                                  ? 'bg-slate-100 text-slate-600 border border-slate-200'
+                                  : 'bg-[#EDE9FE] text-[#5B4DF5] border border-[#DDD6FE]'
                               }`}>
                                 {item.status}
                               </span>
@@ -888,15 +889,15 @@ const AdminEditListingModal: React.FC<AdminEditListingModalProps> = ({
                             )}
                           </div>
                           {confirmAdminDeleteId === item.id ? (
-                            <div className="flex items-center gap-1 bg-pink-50 border border-pink-200 px-2 py-1 rounded-lg shrink-0">
-                              <span className="text-[10px] text-pink-700 font-bold mr-1">Delete?</span>
+                            <div className="flex items-center gap-1 bg-red-50 border border-red-200 px-2 py-1 rounded-lg shrink-0">
+                              <span className="text-[10px] text-red-700 font-bold mr-1">Delete?</span>
                               <button
                                 type="button"
                                 onClick={() => {
                                   handleRemoveInventoryItem(item.id);
                                   setConfirmAdminDeleteId(null);
                                 }}
-                                className="px-1.5 py-0.5 bg-pink-600 hover:bg-pink-700 text-white font-extrabold text-[10px] rounded transition cursor-pointer"
+                                className="px-1.5 py-0.5 bg-red-600 hover:bg-red-700 text-white font-extrabold text-[10px] rounded transition cursor-pointer"
                               >
                                 Yes
                               </button>
@@ -912,7 +913,7 @@ const AdminEditListingModal: React.FC<AdminEditListingModalProps> = ({
                             <button
                               type="button"
                               onClick={() => setConfirmAdminDeleteId(item.id)}
-                              className="p-1.5 text-pink-600 hover:text-pink-700 hover:bg-pink-50 rounded-md transition cursor-pointer shrink-0"
+                              className="p-1.5 text-red-600 hover:text-red-700 hover:bg-red-50 rounded-md transition cursor-pointer shrink-0"
                               title="Delete account from inventory"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -944,7 +945,7 @@ const AdminEditListingModal: React.FC<AdminEditListingModalProps> = ({
             <button
               type="submit"
               disabled={isSaving}
-              className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-extrabold rounded-xl shadow-xs flex items-center gap-2 disabled:opacity-50 cursor-pointer text-xs transition"
+              className="px-5 py-2.5 bg-[#5B4DF5] hover:bg-[#4839EB] text-white font-extrabold rounded-xl shadow-xs flex items-center gap-2 disabled:opacity-50 cursor-pointer text-xs transition"
             >
               <Save className="w-4 h-4" />
               <span>{isSaving ? 'Saving Changes...' : 'Save Changes to Firestore'}</span>
@@ -956,7 +957,7 @@ const AdminEditListingModal: React.FC<AdminEditListingModalProps> = ({
         {showCancelConfirm && (
           <div className="absolute inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
             <div className="bg-white border border-slate-200 p-6 rounded-3xl max-w-sm w-full space-y-4 shadow-2xl text-center">
-              <div className="w-12 h-12 bg-pink-50 border border-pink-200 rounded-2xl flex items-center justify-center mx-auto text-pink-600">
+              <div className="w-12 h-12 bg-red-50 border border-red-200 rounded-2xl flex items-center justify-center mx-auto text-red-600">
                 <AlertCircle className="w-6 h-6" />
               </div>
               
@@ -981,7 +982,7 @@ const AdminEditListingModal: React.FC<AdminEditListingModalProps> = ({
                     setShowCancelConfirm(false);
                     onClose();
                   }}
-                  className="py-2.5 px-3 bg-pink-600 hover:bg-pink-700 text-white rounded-xl font-extrabold text-xs shadow-xs cursor-pointer"
+                  className="py-2.5 px-3 bg-red-600 hover:bg-red-700 text-white rounded-xl font-extrabold text-xs shadow-xs cursor-pointer"
                 >
                   Discard Changes
                 </button>
@@ -1584,6 +1585,10 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
     setRoleChangeSuccessMessage(null);
     try {
       const token = user ? await getSafeIdToken(user) : null;
+      const targetUid = targetUser.uid || (targetUser as any).id;
+      if (!targetUid) {
+        throw new Error('Target user identifier is missing.');
+      }
 
       // 1. Authoritative backend role update
       const apiRes = await safeApiFetch('/api/admin/manage-role', {
@@ -1593,8 +1598,8 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
           ...(token ? { Authorization: `Bearer ${token}` } : {})
         },
         body: JSON.stringify({
-          callerEmail: user?.email || userProfile?.email || 'azeezmusharaf4@gmail.com',
-          targetUid: targetUser.uid,
+          callerEmail: ownerEmail,
+          targetUid,
           newRole
         })
       });
@@ -1603,38 +1608,64 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
         throw new Error(apiRes?.error || 'Failed to update user role on server');
       }
 
-      // 2. Direct Firestore update to persist immediately in client cache
-      const userRef = doc(db, 'users', targetUser.uid);
-      await setDoc(userRef, { 
-        role: newRole,
-        updatedAt: new Date().toISOString()
-      }, { merge: true }).catch((fsErr) => {
-        console.warn('Direct Firestore role write note (backend handled):', fsErr);
-      });
+      // 2. Direct client cache synchronization (swallows rules errors if client token lacks direct write)
+      try {
+        const userRef = doc(db, 'users', targetUid);
+        await setDoc(userRef, { 
+          role: newRole,
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
 
-      // 3. Update local state
-      setUsers((prev) => prev.map((u) => (u.uid === targetUser.uid ? { ...u, role: newRole } : u)));
-      setAdminsList((prev) => {
+        const adminRef = doc(db, 'admins', targetUid);
         if (newRole === 'admin') {
-          const exists = prev.some((a) => a.uid === targetUser.uid);
-          if (!exists) {
-            return [
-              ...prev,
-              {
-                uid: targetUser.uid,
-                email: targetUser.email || '',
-                displayName: targetUser.displayName || targetUser.username || 'Admin',
-                role: 'admin',
-                grantedAt: new Date().toISOString(),
-                grantedBy: user?.email || 'azeezmusharaf4@gmail.com'
-              }
-            ];
-          }
-          return prev;
+          await setDoc(adminRef, {
+            uid: targetUid,
+            email: targetUser.email || '',
+            displayName: targetUser.displayName || targetUser.username || 'Admin',
+            role: 'admin',
+            grantedAt: new Date().toISOString(),
+            grantedBy: ownerEmail,
+            updatedAt: new Date().toISOString()
+          }, { merge: true });
         } else {
-          return prev.filter((a) => a.uid !== targetUser.uid);
+          await deleteDoc(adminRef).catch(() => {});
         }
-      });
+      } catch (fsErr) {
+        console.warn('Direct Firestore client sync note (backend authoritative update completed):', fsErr);
+      }
+
+      // 3. Update local state immediately
+      setUsers((prev) => prev.map((u) => (u.uid === targetUser.uid ? { ...u, role: newRole } : u)));
+
+      // 4. Fetch confirmed administrator list from server to guarantee sync
+      try {
+        const listRes = await safeApiFetch('/api/admin/admins-list');
+        if (listRes && listRes.success && Array.isArray(listRes.admins)) {
+          setAdminsList(listRes.admins);
+        }
+      } catch {
+        setAdminsList((prev) => {
+          if (newRole === 'admin') {
+            const exists = prev.some((a) => a.uid === targetUser.uid);
+            if (!exists) {
+              return [
+                ...prev,
+                {
+                  uid: targetUser.uid,
+                  email: targetUser.email || '',
+                  displayName: targetUser.displayName || targetUser.username || 'Admin',
+                  role: 'admin',
+                  grantedAt: new Date().toISOString(),
+                  grantedBy: ownerEmail
+                }
+              ];
+            }
+            return prev;
+          } else {
+            return prev.filter((a) => a.uid !== targetUser.uid);
+          }
+        });
+      }
 
       setRoleChangeSuccessMessage(
         action === 'promote'
@@ -1664,6 +1695,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
     }
     try {
       const token = user ? await getSafeIdToken(user) : null;
+      const ownerEmail = (user?.email || userProfile?.email || 'azeezmusharaf4@gmail.com').trim().toLowerCase();
 
       // 1. Authoritative backend role update
       const apiRes = await safeApiFetch('/api/admin/manage-role', {
@@ -1673,7 +1705,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
           ...(token ? { Authorization: `Bearer ${token}` } : {})
         },
         body: JSON.stringify({
-          callerEmail: user?.email || userProfile?.email || 'azeezmusharaf4@gmail.com',
+          callerEmail: ownerEmail,
           targetUid: uid,
           newRole: newRole === 'admin' ? 'admin' : (newRole === 'seller' ? 'seller' : 'buyer')
         })
@@ -1683,37 +1715,63 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
         throw new Error(apiRes?.error || 'Failed to update user role on server');
       }
 
-      // 2. Direct Firestore update to persist in client cache
-      const userRef = doc(db, 'users', uid);
-      await setDoc(userRef, { 
-        role: newRole,
-        updatedAt: new Date().toISOString()
-      }, { merge: true }).catch((fsErr) => {
-        console.warn('Direct Firestore role write note (backend handled):', fsErr);
-      });
+      // 2. Direct client cache synchronization
+      try {
+        const userRef = doc(db, 'users', uid);
+        await setDoc(userRef, { 
+          role: newRole,
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+
+        const adminRef = doc(db, 'admins', uid);
+        if (newRole === 'admin') {
+          await setDoc(adminRef, {
+            uid,
+            email: targetUser?.email || '',
+            displayName: targetUser?.displayName || targetUser?.username || 'Admin',
+            role: 'admin',
+            grantedAt: new Date().toISOString(),
+            grantedBy: ownerEmail,
+            updatedAt: new Date().toISOString()
+          }, { merge: true });
+        } else {
+          await deleteDoc(adminRef).catch(() => {});
+        }
+      } catch (fsErr) {
+        console.warn('Direct Firestore client write note (backend handled):', fsErr);
+      }
 
       setUsers((prev) => prev.map((u) => (u.uid === uid ? { ...u, role: newRole } : u)));
-      setAdminsList((prev) => {
-        if (newRole === 'admin') {
-          const exists = prev.some((a) => a.uid === uid);
-          if (!exists && targetUser) {
-            return [
-              ...prev,
-              {
-                uid: targetUser.uid,
-                email: targetUser.email || '',
-                displayName: targetUser.displayName || targetUser.username || 'Admin',
-                role: 'admin',
-                grantedAt: new Date().toISOString(),
-                grantedBy: user?.email || 'azeezmusharaf4@gmail.com'
-              }
-            ];
-          }
-          return prev;
-        } else {
-          return prev.filter((a) => a.uid !== uid);
+
+      // 3. Fetch fresh administrator list
+      try {
+        const listRes = await safeApiFetch('/api/admin/admins-list');
+        if (listRes && listRes.success && Array.isArray(listRes.admins)) {
+          setAdminsList(listRes.admins);
         }
-      });
+      } catch {
+        setAdminsList((prev) => {
+          if (newRole === 'admin') {
+            const exists = prev.some((a) => a.uid === uid);
+            if (!exists && targetUser) {
+              return [
+                ...prev,
+                {
+                  uid: targetUser.uid,
+                  email: targetUser.email || '',
+                  displayName: targetUser.displayName || targetUser.username || 'Admin',
+                  role: 'admin',
+                  grantedAt: new Date().toISOString(),
+                  grantedBy: ownerEmail
+                }
+              ];
+            }
+            return prev;
+          } else {
+            return prev.filter((a) => a.uid !== uid);
+          }
+        });
+      }
 
       setRoleChangeSuccessMessage(`Successfully updated role to ${newRole}.`);
       setTimeout(() => setRoleChangeSuccessMessage(null), 5000);
@@ -1866,7 +1924,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
 
   // Helper functions to differentiate Active, Pending, and Sold logs
   const getListingEffectiveStock = (item: AccountListing) => {
-    const invAvail = Array.isArray(item.inventory)
+    const invAvail = Array.isArray(item.inventory) && item.inventory.length > 0
       ? item.inventory.filter((acc: any) => (acc.status || '').toLowerCase() !== 'sold').length
       : undefined;
     const docStock = item.stockCount !== undefined 
@@ -2082,11 +2140,11 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto overflow-x-hidden">
       <div 
         id="admin-panel-modal"
         data-component="admin-panel"
-        className="relative w-full max-w-6xl bg-white border border-[#EBE7F7] rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden my-auto flex flex-col max-h-[92vh] text-[#0F172A]"
+        className="relative w-full max-w-6xl bg-white border-0 sm:border border-[#EBE7F7] rounded-none sm:rounded-3xl shadow-2xl overflow-hidden my-auto flex flex-col h-full sm:h-auto sm:max-h-[92vh] text-[#0F172A] min-w-0 max-w-full"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Sticky Global ZENET HUB Header */}
@@ -2098,15 +2156,15 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
         />
         
         {/* Top Header Bar */}
-        <div className="bg-white px-5 py-3.5 border-b border-[#EBE7F7] flex items-center justify-between shrink-0 flex-wrap gap-2">
-          <div className="flex items-center gap-3">
+        <div className="bg-white px-3.5 sm:px-5 py-2.5 sm:py-3.5 border-b border-[#EBE7F7] flex items-center justify-between shrink-0 gap-2 w-full min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             {/* Admin Control Center Pill Capsule */}
-            <div className="px-4 py-2 rounded-full border border-[#EBE7F7] bg-[#F8F7FD] text-[#0F172A] shadow-xs flex items-center gap-3">
-              <ShieldCheck className="w-5 h-5 text-[#5B4DF5] shrink-0" />
-              <span className="text-sm sm:text-base font-extrabold text-[#0F172A] tracking-tight">
+            <div className="px-3 sm:px-4 py-1.5 sm:py-2 rounded-full border border-[#EBE7F7] bg-[#F8F7FD] text-[#0F172A] shadow-xs flex items-center gap-2 sm:gap-3 min-w-0">
+              <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 text-[#5B4DF5] shrink-0" />
+              <span className="text-xs sm:text-base font-extrabold text-[#0F172A] tracking-tight truncate">
                 Admin Control Center
               </span>
-              <span className="bg-[#5B4DF5] text-white font-black text-[10px] sm:text-[11px] px-3 py-0.5 sm:py-1 rounded-full uppercase tracking-wider shrink-0 shadow-xs">
+              <span className="bg-[#5B4DF5] text-white font-black text-[9px] sm:text-[11px] px-2 sm:px-3 py-0.5 sm:py-1 rounded-full uppercase tracking-wider shrink-0 shadow-xs">
                 ADMIN
               </span>
             </div>
@@ -2114,17 +2172,17 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
 
           <button
             onClick={onClose}
-            className="p-2 text-[#64748B] hover:text-[#0F172A] bg-[#F8F7FD] hover:bg-[#F1F0FB] rounded-full transition cursor-pointer border border-[#EBE7F7] ml-auto"
+            className="p-1.5 sm:p-2 text-[#64748B] hover:text-[#0F172A] bg-[#F8F7FD] hover:bg-[#F1F0FB] rounded-full transition cursor-pointer border border-[#EBE7F7] ml-auto shrink-0"
             title="Close Admin Panel"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4 sm:w-5 sm:h-5" />
           </button>
         </div>
 
         {/* SECURITY ACCESS GATE FOR NON-ADMIN USERS */}
         {!isAdmin ? (
           <div className="p-8 sm:p-12 text-center space-y-6 max-w-md mx-auto my-auto bg-white">
-            <div className="w-20 h-20 bg-pink-50 border border-pink-200 text-pink-600 rounded-3xl flex items-center justify-center mx-auto shadow-xs">
+            <div className="w-20 h-20 bg-red-50 border border-red-200 text-red-600 rounded-3xl flex items-center justify-center mx-auto shadow-xs">
               <ShieldAlert className="w-10 h-10" />
             </div>
 
@@ -2137,27 +2195,53 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
 
             <button
               onClick={onClose}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs py-3 rounded-xl shadow-xs transition cursor-pointer"
+              className="w-full bg-[#5B4DF5] hover:bg-[#4839EB] text-white font-extrabold text-xs py-3 rounded-xl shadow-xs transition cursor-pointer"
             >
               Return to Home Page
             </button>
           </div>
         ) : (
           <>
-            {/* Primary Navigation Bar */}
-            <div className="bg-slate-50 border-b border-slate-200 px-5 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
+            {/* MOBILE SECTION SELECTOR (ALL TABS FIT WITHIN SCREEN, NO HORIZONTAL SCROLL) */}
+            <div className="sm:hidden px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center gap-2 shrink-0 w-full min-w-0">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 shrink-0">
+                Tab:
+              </span>
+              <div className="relative flex-1 min-w-0">
+                <select
+                  value={activeTab}
+                  onChange={(e) => setActiveTab(e.target.value as any)}
+                  className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#5B4DF5] appearance-none pr-8 cursor-pointer truncate"
+                >
+                  <option value="listings">📦 Listings ({listings.length}{pendingCount > 0 ? ` • ${pendingCount} pending` : ''})</option>
+                  <option value="users">👥 Users ({users.length})</option>
+                  {isOwner && <option value="admins">🛡️ Manage Admins ({verifiedAdminAccounts.length}) [OWNER]</option>}
+                  {isOwner && <option value="wallets">💳 Wallet Override [OWNER]</option>}
+                  <option value="orders">🛒 Orders & Payments ({orders.length})</option>
+                  <option value="withdrawals">💰 Withdrawals ({withdrawalRequests.length})</option>
+                  <option value="inquiries_reports">📋 Inquiries & Reports ({inquiries.filter(i => i.status === 'unread').length + reports.filter(r => r.status === 'pending').length})</option>
+                  <option value="reviews">⭐ Reviews ({reviews.length})</option>
+                  <option value="analytics">📊 Analytics</option>
+                  {isOwner && <option value="social_boost_pricing">⚡ Social Boost Pricing [OWNER]</option>}
+                </select>
+                <ChevronDown className="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
+            </div>
+
+            {/* DESKTOP TAB NAVIGATION: Scrollable bar for tablets & larger screens */}
+            <div className="hidden sm:flex bg-slate-50 border-b border-slate-200 px-5 items-center gap-2 overflow-x-auto no-scrollbar shrink-0 w-full min-w-0">
               <button
                 onClick={() => setActiveTab('listings')}
                 className={`py-3 px-4 font-bold text-xs border-b-2 flex items-center gap-2 transition cursor-pointer whitespace-nowrap ${
                   activeTab === 'listings'
-                    ? 'border-blue-600 text-blue-600'
-                    : 'border-transparent text-slate-500 hover:text-blue-600'
+                    ? 'border-[#5B4DF5] text-[#5B4DF5] font-extrabold'
+                    : 'border-transparent text-slate-500 hover:text-[#5B4DF5]'
                 }`}
               >
                 <Tag className="w-4 h-4" />
                 <span>Listings ({listings.length})</span>
                 {pendingCount > 0 && (
-                  <span className="bg-pink-600 text-white font-black text-[10px] px-1.5 py-0.2 rounded-full">
+                  <span className="bg-[#5B4DF5] text-white font-black text-[10px] px-1.5 py-0.2 rounded-full">
                     {pendingCount}
                   </span>
                 )}
@@ -2168,8 +2252,8 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                   onClick={() => setActiveTab('users')}
                   className={`py-3 px-4 font-bold text-xs border-b-2 flex items-center gap-2 transition cursor-pointer whitespace-nowrap ${
                     activeTab === 'users'
-                      ? 'border-blue-600 text-blue-600'
-                      : 'border-transparent text-slate-500 hover:text-blue-600'
+                      ? 'border-[#5B4DF5] text-[#5B4DF5] font-extrabold'
+                      : 'border-transparent text-slate-500 hover:text-[#5B4DF5]'
                   }`}
                 >
                   <Users className="w-4 h-4" />
@@ -2182,13 +2266,13 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                   onClick={() => setActiveTab('admins')}
                   className={`py-3 px-4 font-bold text-xs border-b-2 flex items-center gap-2 transition cursor-pointer whitespace-nowrap ${
                     activeTab === 'admins'
-                      ? 'border-pink-600 text-pink-600 font-extrabold'
-                      : 'border-transparent text-slate-500 hover:text-pink-600'
+                      ? 'border-[#5B4DF5] text-[#5B4DF5] font-extrabold'
+                      : 'border-transparent text-slate-500 hover:text-[#5B4DF5]'
                   }`}
                 >
-                  <ShieldCheck className="w-4 h-4 text-pink-600" />
+                  <ShieldCheck className="w-4 h-4 text-[#5B4DF5]" />
                   <span>Manage Admins</span>
-                  <span className="bg-pink-50 text-pink-700 border border-pink-200 text-[9px] px-1.5 py-0.2 rounded uppercase font-black">
+                  <span className="bg-[#EDE9FE] text-[#5B4DF5] border border-[#DDD6FE] text-[9px] px-1.5 py-0.2 rounded uppercase font-black">
                     OWNER
                   </span>
                 </button>
@@ -2200,13 +2284,13 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                   onClick={() => setActiveTab('wallets')}
                   className={`py-3 px-4 font-bold text-xs border-b-2 flex items-center gap-2 transition cursor-pointer whitespace-nowrap ${
                     activeTab === 'wallets'
-                      ? 'border-blue-600 text-blue-600 font-extrabold'
-                      : 'border-transparent text-slate-500 hover:text-blue-600'
+                      ? 'border-[#5B4DF5] text-[#5B4DF5] font-extrabold'
+                      : 'border-transparent text-slate-500 hover:text-[#5B4DF5]'
                   }`}
                 >
-                  <Wallet className="w-4 h-4 text-blue-600" />
+                  <Wallet className="w-4 h-4 text-[#5B4DF5]" />
                   <span>Wallet Override</span>
-                  <span className="bg-blue-50 text-blue-700 border border-blue-200 text-[9px] px-1.5 py-0.2 rounded uppercase font-black">
+                  <span className="bg-[#EDE9FE] text-[#5B4DF5] border border-[#DDD6FE] text-[9px] px-1.5 py-0.2 rounded uppercase font-black">
                     OVERRIDE TOOL
                   </span>
                 </button>
@@ -2216,14 +2300,14 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                 onClick={() => setActiveTab('orders')}
                 className={`py-3 px-4 font-bold text-xs border-b-2 flex items-center gap-2 transition cursor-pointer whitespace-nowrap ${
                   activeTab === 'orders'
-                    ? 'border-blue-600 text-blue-600'
-                    : 'border-transparent text-slate-500 hover:text-blue-600'
+                    ? 'border-[#5B4DF5] text-[#5B4DF5] font-extrabold'
+                    : 'border-transparent text-slate-500 hover:text-[#5B4DF5]'
                 }`}
               >
                 <CreditCard className="w-4 h-4" />
                 <span>Orders & Payments ({orders.length})</span>
                 {orders.filter(o => o.status === 'escrow_holding').length > 0 && (
-                  <span className="bg-blue-600 text-white font-black text-[10px] px-1.5 py-0.2 rounded-full">
+                  <span className="bg-[#5B4DF5] text-white font-black text-[10px] px-1.5 py-0.2 rounded-full">
                     {orders.filter(o => o.status === 'escrow_holding').length}
                   </span>
                 )}
@@ -2251,14 +2335,14 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                 onClick={() => setActiveTab('inquiries_reports')}
                 className={`py-3 px-4 font-bold text-xs border-b-2 flex items-center gap-2 transition cursor-pointer whitespace-nowrap ${
                   activeTab === 'inquiries_reports'
-                    ? 'border-pink-600 text-pink-600'
-                    : 'border-transparent text-slate-500 hover:text-pink-600'
+                    ? 'border-[#5B4DF5] text-[#5B4DF5] font-extrabold'
+                    : 'border-transparent text-slate-500 hover:text-[#5B4DF5]'
                 }`}
               >
                 <MessageSquare className="w-4 h-4" />
                 <span>Inquiries & Reports</span>
                 {(inquiries.filter(i => i.status === 'unread').length > 0 || reports.filter(r => r.status === 'pending').length > 0) && (
-                  <span className="bg-pink-600 text-white font-black text-[10px] px-1.5 py-0.2 rounded-full">
+                  <span className="bg-[#5B4DF5] text-white font-black text-[10px] px-1.5 py-0.2 rounded-full">
                     {inquiries.filter(i => i.status === 'unread').length + reports.filter(r => r.status === 'pending').length}
                   </span>
                 )}
@@ -2268,8 +2352,8 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                 onClick={() => setActiveTab('reviews')}
                 className={`py-3 px-4 font-bold text-xs border-b-2 flex items-center gap-2 transition cursor-pointer whitespace-nowrap ${
                   activeTab === 'reviews'
-                    ? 'border-blue-600 text-blue-600'
-                    : 'border-transparent text-slate-500 hover:text-blue-600'
+                    ? 'border-[#5B4DF5] text-[#5B4DF5] font-extrabold'
+                    : 'border-transparent text-slate-500 hover:text-[#5B4DF5]'
                 }`}
               >
                 <Star className="w-4 h-4" />
@@ -2280,8 +2364,8 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                 onClick={() => setActiveTab('analytics')}
                 className={`py-3 px-4 font-bold text-xs border-b-2 flex items-center gap-2 transition cursor-pointer whitespace-nowrap ${
                   activeTab === 'analytics'
-                    ? 'border-blue-600 text-blue-600'
-                    : 'border-transparent text-slate-500 hover:text-blue-600'
+                    ? 'border-[#5B4DF5] text-[#5B4DF5] font-extrabold'
+                    : 'border-transparent text-slate-500 hover:text-[#5B4DF5]'
                 }`}
               >
                 <BarChart3 className="w-4 h-4" />
@@ -2478,11 +2562,17 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                         )}
 
                         <div className="flex items-start sm:items-center gap-3.5">
-                          <img
-                            src={item.imageUrl || 'https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?auto=format&fit=crop&w=800&q=80'}
-                            alt={item.title}
-                            className="w-14 h-14 rounded-xl object-cover bg-slate-900 shrink-0 border border-slate-800"
-                          />
+                          {item.imageUrl && !item.imageUrl.includes('unsplash') ? (
+                            <img
+                              src={item.imageUrl}
+                              alt={item.title}
+                              className="w-14 h-14 rounded-xl object-cover bg-slate-900 shrink-0 border border-slate-800"
+                            />
+                          ) : (
+                            <div className="w-14 h-14 rounded-xl bg-purple-950/60 border border-purple-800/40 flex items-center justify-center shrink-0 text-purple-300 font-bold text-xs uppercase">
+                              {item.category?.slice(0, 3) || 'LOG'}
+                            </div>
+                          )}
                           <div className="space-y-1">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span className="text-[10px] font-extrabold text-cyan-400 bg-cyan-950/80 px-2 py-0.5 rounded border border-cyan-800/40 uppercase">
@@ -2614,7 +2704,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
 
             {/* TAB 2: USER MANAGEMENT */}
             {activeTab === 'users' && (
-              <div className="flex-1 overflow-y-auto p-5 space-y-5">
+              <div className="flex-1 overflow-y-auto overflow-x-hidden p-3.5 sm:p-5 space-y-4 sm:space-y-5 w-full min-w-0 max-w-full">
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-950 p-3 rounded-2xl border border-slate-800">
                   <div className="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto no-scrollbar">
                     <button
@@ -2629,7 +2719,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                     <button
                       onClick={() => setUserRoleFilter('admin')}
                       className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                        userRoleFilter === 'admin' ? 'bg-rose-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                        userRoleFilter === 'admin' ? 'bg-[#5B4DF5] text-white' : 'text-slate-400 hover:text-white'
                       }`}
                     >
                       Admins ({users.filter(u => u.role === 'admin').length})
@@ -2656,7 +2746,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                     <button
                       onClick={() => setUserRoleFilter('suspended')}
                       className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                        userRoleFilter === 'suspended' ? 'bg-rose-900 text-rose-200' : 'text-slate-400 hover:text-white'
+                        userRoleFilter === 'suspended' ? 'bg-red-900 text-red-200' : 'text-slate-400 hover:text-white'
                       }`}
                     >
                       Suspended ({users.filter(u => u.status === 'suspended').length})
@@ -2685,22 +2775,22 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                     No users found matching filter.
                   </div>
                 ) : (
-                  <div className="space-y-3">
+                  <div className="space-y-3 w-full min-w-0">
                     {filteredUsers.map((u) => (
                       <div
                         key={u.uid}
-                        className="bg-slate-950 p-4 rounded-2xl border border-slate-800/90 hover:border-slate-700 transition flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+                        className="bg-slate-950 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-800/90 hover:border-slate-700 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full min-w-0 overflow-hidden"
                       >
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 to-cyan-500 text-white flex items-center justify-center font-extrabold text-sm uppercase shadow shrink-0">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 text-white flex items-center justify-center font-extrabold text-xs sm:text-sm uppercase shadow shrink-0">
                             {(u.displayName || u.email || 'U').charAt(0)}
                           </div>
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <h4 className="font-extrabold text-white text-sm">{u.displayName || 'Unnamed User'}</h4>
-                              <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded uppercase border ${
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <h4 className="font-extrabold text-white text-xs sm:text-sm truncate">{u.displayName || 'Unnamed User'}</h4>
+                              <span className={`text-[9px] font-extrabold px-1.5 py-0.2 rounded uppercase border ${
                                 u.role === 'admin'
-                                  ? 'bg-rose-950 text-rose-300 border-rose-800'
+                                  ? 'bg-[#5B4DF5]/20 text-[#DDD6FE] border-[#5B4DF5]/40'
                                   : u.role === 'manager'
                                   ? 'bg-amber-950 text-amber-300 border-amber-800'
                                   : 'bg-slate-800 text-slate-300 border-slate-700'
@@ -2709,20 +2799,20 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                               </span>
 
                               {u.status === 'suspended' && (
-                                <span className="text-[10px] font-bold text-rose-400 bg-rose-950 px-2 py-0.5 rounded border border-rose-900">
+                                <span className="text-[9px] font-bold text-rose-400 bg-rose-950 px-1.5 py-0.2 rounded border border-rose-900">
                                   Suspended
                                 </span>
                               )}
                             </div>
-                            <p className="text-xs text-slate-400">{u.email} • UID: <code className="text-[10px] text-slate-500">{u.uid}</code></p>
-                            <div className="flex items-center flex-wrap gap-2 text-xs mt-1.5">
-                              <span className="bg-emerald-950/80 text-emerald-300 px-2 py-0.5 rounded-md border border-emerald-800/80 font-mono font-bold">
+                            <p className="text-[11px] text-slate-400 truncate mt-0.5 font-mono">{u.email} • <span className="text-slate-500">{u.uid}</span></p>
+                            <div className="flex items-center flex-wrap gap-2 text-xs mt-1">
+                              <span className="bg-emerald-950/80 text-emerald-300 px-2 py-0.5 rounded-md border border-emerald-800/80 font-mono font-bold text-[11px]">
                                 Wallet: ₦{(u.walletBalance || 0).toLocaleString()}
                               </span>
                               {isOwner && (
                                 <button
                                   onClick={() => setActiveTab('wallets')}
-                                  className="px-2 py-0.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 hover:border-emerald-400 rounded-md font-bold text-[11px] flex items-center gap-1 transition cursor-pointer"
+                                  className="px-2 py-0.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 hover:border-emerald-400 rounded-md font-bold text-[10px] flex items-center gap-1 transition cursor-pointer"
                                   title="Adjust user balance in Wallet Override Tool"
                                 >
                                   <Wallet className="w-3 h-3 text-emerald-400" />
@@ -2734,7 +2824,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                         </div>
 
                         {/* Actions */}
-                        <div className="flex items-center gap-2 self-end sm:self-center">
+                        <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
                           <select
                             value={u.role || 'buyer'}
                             onChange={(e) => handleUpdateUserRole(u.uid, e.target.value as 'admin' | 'seller' | 'buyer')}
@@ -2780,62 +2870,39 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
 
             {/* TAB: MANAGE ADMINS (OWNER ONLY) */}
             {activeTab === 'admins' && isOwner && (
-              <div className="flex-1 overflow-y-auto p-5 space-y-6">
+              <div className="flex-1 overflow-y-auto overflow-x-hidden p-3.5 sm:p-5 space-y-4 sm:space-y-5 w-full min-w-0 max-w-full">
                 {/* Success Notification Banner */}
                 {roleChangeSuccessMessage && (
-                  <div className="bg-emerald-950/90 border border-emerald-500/50 text-emerald-200 px-4 py-3 rounded-2xl flex items-center justify-between text-xs font-bold shadow-lg animate-in fade-in">
-                    <div className="flex items-center gap-2">
+                  <div className="bg-emerald-950/90 border border-emerald-500/50 text-emerald-200 px-3.5 py-2.5 rounded-xl flex items-center justify-between text-xs font-bold shadow-sm animate-in fade-in">
+                    <div className="flex items-center gap-2 min-w-0">
                       <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                      <span>{roleChangeSuccessMessage}</span>
+                      <span className="truncate">{roleChangeSuccessMessage}</span>
                     </div>
                     <button
                       onClick={() => setRoleChangeSuccessMessage(null)}
-                      className="text-emerald-400 hover:text-white cursor-pointer"
+                      className="text-emerald-400 hover:text-white cursor-pointer ml-2 shrink-0"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 )}
 
-                {/* Header Banner */}
-                <div className="bg-gradient-to-r from-amber-950/80 via-purple-950/60 to-slate-950 p-4 rounded-2xl border border-amber-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-300 flex items-center justify-center shrink-0">
-                      <ShieldCheck className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h3 className="text-white font-extrabold text-sm flex items-center gap-2">
-                        <span>Administrator Management</span>
-                        <span className="bg-amber-400 text-slate-950 font-black text-[9px] px-2 py-0.5 rounded uppercase">
-                          OWNER CONTROL
-                        </span>
-                      </h3>
-                      <p className="text-slate-300 text-xs mt-0.5">
-                        Manage authorized platform administrators. Only you (the site Owner) have authority over admin privileges. All changes persist permanently in Firestore.
-                      </p>
-                    </div>
+                {/* Clean, Space-Efficient Active Administrators Header */}
+                <div className="flex items-center justify-between pb-2 border-b border-slate-800/80 gap-2 min-w-0">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <h4 className="text-white font-extrabold text-xs uppercase tracking-wider truncate">
+                      Active Administrators ({verifiedAdminAccounts.length})
+                    </h4>
                   </div>
-
-                  <div className="bg-slate-900/90 border border-slate-800 px-3.5 py-2 rounded-xl text-xs font-mono text-amber-300 shrink-0 flex items-center gap-2">
-                    <Shield className="w-4 h-4 text-amber-400" />
-                    <span>Verified Admins: <strong className="text-white text-sm">{verifiedAdminAccounts.length}</strong></span>
-                  </div>
+                  <span className="text-[10px] text-emerald-400 font-mono bg-emerald-950/80 border border-emerald-800/80 px-2 py-0.5 rounded-md shrink-0 flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                    Verified
+                  </span>
                 </div>
 
                 {/* SECTION 1: VERIFIED ACTIVE ADMINISTRATORS */}
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <ShieldCheck className="w-4 h-4 text-rose-400" />
-                      <h4 className="text-white font-extrabold text-xs uppercase tracking-wider">
-                        Active Administrators ({verifiedAdminAccounts.length} Accounts)
-                      </h4>
-                    </div>
-                    <span className="text-[11px] text-slate-400">
-                      Authenticated and verified in database
-                    </span>
-                  </div>
-
                   {loadingAdmins ? (
                     <div className="p-8 bg-slate-950 rounded-2xl border border-slate-800 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
                       <RefreshCw className="w-4 h-4 animate-spin text-amber-400" />
@@ -2852,95 +2919,125 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                         return (
                           <div
                             key={adm.uid}
-                            className="bg-slate-950 p-4 rounded-2xl border border-rose-900/40 hover:border-rose-700/60 transition flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm"
+                            className="bg-slate-950 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-800 hover:border-[#5B4DF5]/50 transition space-y-3 shadow-xs w-full max-w-full overflow-hidden"
                           >
-                            <div className="flex items-center gap-3">
-                              <div className="w-11 h-11 rounded-2xl font-black text-sm uppercase flex items-center justify-center shrink-0 border bg-gradient-to-br from-rose-600 to-amber-600 text-white border-rose-400/50 shadow-md">
-                                {(adm.displayName || adm.email || 'A').charAt(0)}
-                              </div>
-
-                              <div className="space-y-1">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  <h4 className="font-extrabold text-white text-sm">
-                                    {adm.displayName || 'Administrator'}
-                                  </h4>
-
-                                  {isThisOwner ? (
-                                    <span className="bg-amber-400 text-slate-950 font-black text-[9px] px-2 py-0.5 rounded uppercase">
-                                      PRIMARY OWNER
-                                    </span>
-                                  ) : (
-                                    <span className="bg-rose-950 text-rose-300 border border-rose-800 font-extrabold text-[9px] px-2 py-0.5 rounded uppercase">
-                                      ADMINISTRATOR
-                                    </span>
-                                  )}
-
-                                  <span className="bg-emerald-950/80 text-emerald-300 border border-emerald-800/80 font-bold text-[9px] px-2 py-0.5 rounded uppercase flex items-center gap-1">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                                    Verified
-                                  </span>
+                            {/* Top Row: Avatar, Name & Badges + Desktop Action */}
+                            <div className="flex items-start sm:items-center justify-between gap-2.5 min-w-0">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl font-black text-xs sm:text-sm uppercase flex items-center justify-center shrink-0 border bg-gradient-to-br from-[#5B4DF5] to-[#7C3AED] text-white border-[#5B4DF5]/40 shadow-xs">
+                                  {(adm.displayName || adm.email || 'A').charAt(0)}
                                 </div>
 
-                                {/* Email with copy button */}
-                                <div className="flex items-center gap-2 flex-wrap text-xs text-slate-300">
-                                  <div className="flex items-center gap-1.5 bg-slate-900 px-2 py-0.5 rounded-md border border-slate-800">
-                                    <Mail className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                                    <span className="font-mono text-amber-200 select-all font-semibold">
-                                      {adm.email || 'No email registered'}
-                                    </span>
-                                    {adm.email && (
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          copyToClipboard(adm.email);
-                                          alert(`Copied "${adm.email}" to clipboard.`);
-                                        }}
-                                        className="text-slate-400 hover:text-white p-0.5 rounded hover:bg-slate-800 transition cursor-pointer"
-                                        title="Copy email address"
-                                      >
-                                        <Copy className="w-3 h-3" />
-                                      </button>
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <h4 className="font-extrabold text-white text-xs sm:text-sm truncate">
+                                      {adm.displayName || 'Administrator'}
+                                    </h4>
+
+                                    {isThisOwner ? (
+                                      <span className="bg-amber-400 text-slate-950 font-black text-[9px] px-1.5 py-0.2 rounded uppercase shrink-0">
+                                        PRIMARY OWNER
+                                      </span>
+                                    ) : (
+                                      <span className="bg-[#5B4DF5]/20 text-[#DDD6FE] border border-[#5B4DF5]/40 font-extrabold text-[9px] px-1.5 py-0.2 rounded uppercase shrink-0">
+                                        ADMINISTRATOR
+                                      </span>
                                     )}
+
+                                    <span className="bg-emerald-950/80 text-emerald-300 border border-emerald-800/80 font-bold text-[9px] px-1.5 py-0.2 rounded uppercase shrink-0 flex items-center gap-1">
+                                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                      Verified
+                                    </span>
                                   </div>
 
-                                  <span className="text-slate-500">•</span>
-
-                                  <span className="text-[11px] text-slate-400">
-                                    UID: <code className="text-slate-300 font-mono text-[10px]">{adm.uid}</code>
-                                  </span>
+                                  <p className="text-[10px] text-slate-400 font-mono truncate mt-0.5">
+                                    UID: <span className="text-slate-300">{adm.uid}</span>
+                                  </p>
                                 </div>
+                              </div>
 
-                                <p className="text-[10px] text-slate-500">
-                                  Granted: {adm.grantedAt ? new Date(adm.grantedAt).toLocaleDateString() : 'Active'} • Authority: {adm.grantedBy || 'Owner'}
-                                </p>
+                              {/* Desktop Action Button */}
+                              <div className="hidden sm:block shrink-0">
+                                {isThisOwner ? (
+                                  <span className="text-amber-400 text-xs font-bold bg-amber-950/80 border border-amber-800/80 px-3 py-1.5 rounded-xl">
+                                    Protected Owner
+                                  </span>
+                                ) : (
+                                  <button
+                                    onClick={() => {
+                                      const targetUser: UserProfile = users.find(u => u.uid === adm.uid) || {
+                                        uid: adm.uid,
+                                        email: adm.email,
+                                        displayName: adm.displayName,
+                                        role: 'admin',
+                                        createdAt: adm.grantedAt || new Date().toISOString()
+                                      };
+                                      setAdminActionModal({ isOpen: true, targetUser, action: 'demote' });
+                                    }}
+                                    className="bg-red-950/80 hover:bg-red-900 text-red-300 border border-red-800 hover:border-red-500 px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer flex items-center gap-1.5 shadow-sm active:scale-95"
+                                    title="Revoke Administrator role"
+                                  >
+                                    <UserX className="w-3.5 h-3.5" />
+                                    <span>Remove Admin</span>
+                                  </button>
+                                )}
                               </div>
                             </div>
 
-                            {/* Action Buttons */}
-                            <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
-                              {isThisOwner ? (
-                                <span className="text-amber-400 text-xs font-bold bg-amber-950/80 border border-amber-800/80 px-3 py-1.5 rounded-xl">
-                                  Protected Owner
+                            {/* Email Row: Truncates smoothly on mobile with copy button */}
+                            <div className="flex items-center justify-between gap-2 bg-slate-900/90 px-2.5 py-1.5 rounded-lg border border-slate-800 min-w-0">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <Mail className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                                <span className="font-mono text-amber-200 text-[11px] truncate select-all">
+                                  {adm.email || 'No email registered'}
                                 </span>
-                              ) : (
+                              </div>
+                              {adm.email && (
                                 <button
+                                  type="button"
                                   onClick={() => {
-                                    const targetUser: UserProfile = users.find(u => u.uid === adm.uid) || {
-                                      uid: adm.uid,
-                                      email: adm.email,
-                                      displayName: adm.displayName,
-                                      role: 'admin',
-                                      createdAt: adm.grantedAt || new Date().toISOString()
-                                    };
-                                    setAdminActionModal({ isOpen: true, targetUser, action: 'demote' });
+                                    copyToClipboard(adm.email);
+                                    alert(`Copied "${adm.email}" to clipboard.`);
                                   }}
-                                  className="bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-800 hover:border-rose-500 px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer flex items-center gap-1.5 shadow-sm"
-                                  title="Revoke Administrator role"
+                                  className="text-slate-400 hover:text-white p-1 rounded hover:bg-slate-800 transition cursor-pointer shrink-0"
+                                  title="Copy email address"
                                 >
-                                  <UserX className="w-3.5 h-3.5" />
-                                  <span>Remove Admin</span>
+                                  <Copy className="w-3 h-3" />
                                 </button>
                               )}
+                            </div>
+
+                            {/* Bottom Info + Mobile Action */}
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 border-t border-slate-900 text-[10px] text-slate-500">
+                              <span>
+                                Granted: {adm.grantedAt ? new Date(adm.grantedAt).toLocaleDateString() : 'Active'} • By: {adm.grantedBy || 'Owner'}
+                              </span>
+
+                              {/* Mobile Full-Width Action */}
+                              <div className="sm:hidden w-full pt-1">
+                                {isThisOwner ? (
+                                  <div className="w-full text-center text-amber-400 text-[11px] font-bold bg-amber-950/60 border border-amber-800/60 py-1.5 rounded-lg">
+                                    Protected Owner
+                                  </div>
+                                ) : (
+                                  <button
+                                    onClick={() => {
+                                      const targetUser: UserProfile = users.find(u => u.uid === adm.uid) || {
+                                        uid: adm.uid,
+                                        email: adm.email,
+                                        displayName: adm.displayName,
+                                        role: 'admin',
+                                        createdAt: adm.grantedAt || new Date().toISOString()
+                                      };
+                                      setAdminActionModal({ isOpen: true, targetUser, action: 'demote' });
+                                    }}
+                                    className="w-full bg-red-950/80 hover:bg-red-900 text-red-300 border border-red-800 hover:border-red-500 py-2 px-3 rounded-lg text-xs font-extrabold transition cursor-pointer flex items-center justify-center gap-1.5 shadow-sm active:scale-95"
+                                  >
+                                    <UserX className="w-3.5 h-3.5" />
+                                    <span>Remove Admin</span>
+                                  </button>
+                                )}
+                              </div>
                             </div>
                           </div>
                         );
@@ -2951,7 +3048,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
 
                 {/* SECTION 2: PROMOTE REGISTERED USERS */}
                 <div className="space-y-3 pt-4 border-t border-slate-800">
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+                  <div className="space-y-2">
                     <div>
                       <h4 className="text-white font-extrabold text-xs uppercase tracking-wider flex items-center gap-2">
                         <Users className="w-4 h-4 text-cyan-400" />
@@ -2962,7 +3059,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                       </p>
                     </div>
 
-                    <div className="relative w-full sm:w-72">
+                    <div className="relative w-full">
                       <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-500" />
                       <input
                         type="text"
@@ -2975,7 +3072,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                   </div>
 
                   {/* Filtered Non-Admin Users List */}
-                  <div className="space-y-3">
+                  <div className="space-y-2.5">
                     {users
                       .filter(u => {
                         const isAlreadyAdmin = verifiedAdminAccounts.some(a => a.uid === u.uid) || u.role === 'admin' || isAuthorizedOwner(null, u);
@@ -2992,33 +3089,33 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                       .map((u) => (
                         <div
                           key={u.uid}
-                          className="bg-slate-950 p-4 rounded-2xl border border-slate-800 hover:border-slate-700 transition flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+                          className="bg-slate-950 p-3 sm:p-4 rounded-xl sm:rounded-2xl border border-slate-800 hover:border-slate-700 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full max-w-full overflow-hidden"
                         >
-                          <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-2xl font-black text-sm uppercase flex items-center justify-center shrink-0 border bg-slate-800 text-slate-300 border-slate-700">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="w-9 h-9 rounded-xl font-black text-xs uppercase flex items-center justify-center shrink-0 border bg-slate-800 text-slate-300 border-slate-700">
                               {(u.displayName || u.email || 'U').charAt(0)}
                             </div>
 
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <h4 className="font-extrabold text-white text-sm">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <h4 className="font-extrabold text-white text-xs sm:text-sm truncate">
                                   {u.displayName || 'Unnamed User'}
                                 </h4>
-                                <span className="bg-slate-800 text-slate-300 font-bold text-[9px] px-2 py-0.5 rounded uppercase">
+                                <span className="bg-slate-800 text-slate-300 font-bold text-[9px] px-1.5 py-0.2 rounded uppercase">
                                   {u.role || 'buyer'}
                                 </span>
                               </div>
 
-                              <p className="text-xs text-slate-400 mt-0.5">
-                                {u.email} • UID: <code className="text-[10px] text-slate-500">{u.uid}</code>
+                              <p className="text-[11px] text-slate-400 mt-0.5 truncate font-mono">
+                                {u.email || 'No email'} • <span className="text-slate-500">{u.uid}</span>
                               </p>
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
+                          <div className="w-full sm:w-auto shrink-0">
                             <button
                               onClick={() => setAdminActionModal({ isOpen: true, targetUser: u, action: 'promote' })}
-                              className="bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:border-amber-400 px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer flex items-center gap-1.5 shadow-sm"
+                              className="w-full sm:w-auto bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:border-amber-400 px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer flex items-center justify-center gap-1.5 shadow-sm active:scale-95"
                             >
                               <UserCheck className="w-3.5 h-3.5 text-amber-400" />
                               <span>Make Admin</span>
@@ -4125,35 +4222,35 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
 
       {/* PROMOTE / DEMOTE ADMIN CONFIRMATION MODAL */}
       {adminActionModal && adminActionModal.isOpen && adminActionModal.targetUser && (
-        <div className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-150">
-          <div className="bg-slate-900 border border-slate-800 p-6 rounded-3xl max-w-md w-full space-y-5 shadow-2xl text-center">
-            <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center mx-auto ${
+        <div className="fixed inset-0 z-[70] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3.5 sm:p-4 animate-in fade-in duration-150">
+          <div className="bg-slate-900 border border-slate-800 p-5 sm:p-6 rounded-2xl sm:rounded-3xl max-w-sm sm:max-w-md w-full space-y-4 shadow-2xl text-center">
+            <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border flex items-center justify-center mx-auto ${
               adminActionModal.action === 'promote'
                 ? 'bg-amber-500/10 border-amber-500/30 text-amber-400'
                 : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
             }`}>
-              <ShieldCheck className="w-7 h-7" />
+              <ShieldCheck className="w-6 h-6 sm:w-7 sm:h-7" />
             </div>
 
-            <div className="space-y-2">
-              <h3 className="font-extrabold text-white text-lg">
+            <div className="space-y-1.5">
+              <h3 className="font-extrabold text-white text-base sm:text-lg">
                 {adminActionModal.action === 'promote'
                   ? 'Make this user an Administrator?'
                   : 'Remove administrator access from this user?'}
               </h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
+              <p className="text-xs text-slate-300 leading-relaxed break-words">
                 {adminActionModal.action === 'promote'
                   ? `This will grant ${adminActionModal.targetUser.displayName || adminActionModal.targetUser.email} access to authorized marketplace management functions.`
                   : `This will revoke admin privileges from ${adminActionModal.targetUser.displayName || adminActionModal.targetUser.email} and set their role back to Buyer.`}
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 pt-2">
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
               <button
                 type="button"
                 disabled={isProcessingRole}
                 onClick={() => setAdminActionModal(null)}
-                className="py-3 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl font-bold text-xs cursor-pointer transition"
+                className="py-2.5 px-3 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl font-bold text-xs cursor-pointer transition active:scale-95"
               >
                 Cancel
               </button>
@@ -4161,7 +4258,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                 type="button"
                 disabled={isProcessingRole}
                 onClick={handleConfirmRoleChange}
-                className={`py-3 px-4 text-white rounded-xl font-extrabold text-xs shadow-lg cursor-pointer transition flex items-center justify-center gap-2 ${
+                className={`py-2.5 px-3 text-white rounded-xl font-extrabold text-xs shadow-lg cursor-pointer transition flex items-center justify-center gap-1.5 active:scale-95 ${
                   adminActionModal.action === 'promote'
                     ? 'bg-amber-500 hover:bg-amber-400 text-slate-950'
                     : 'bg-rose-600 hover:bg-rose-500 text-white'
@@ -4169,7 +4266,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
               >
                 {isProcessingRole ? (
                   <>
-                    <RefreshCw className="w-4 h-4 animate-spin" />
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                     <span>Updating...</span>
                   </>
                 ) : (

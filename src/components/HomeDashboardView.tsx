@@ -1,9 +1,8 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { User } from 'firebase/auth';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { 
-  CreditCard,
   Plus, 
   Users, 
   Phone, 
@@ -14,15 +13,20 @@ import {
   Clock, 
   Inbox,
   ArrowDownLeft,
-  CheckCircle2
+  CheckCircle2,
+  RefreshCw,
+  AlertCircle
 } from 'lucide-react';
 import { ActiveAppView, PurchaseRecord, UserProfile } from '../types';
 import { DashboardTab } from './UserDashboardModal';
+import { AnimatedBalance } from './AnimatedBalance';
+import { safeLocalStorage } from '../utils/storage';
 
 interface HomeDashboardViewProps {
   user: User | null;
   userProfile: UserProfile | null;
   walletBalance: number;
+  isWalletLoading?: boolean;
   purchases: PurchaseRecord[];
   onOpenWallet: () => void;
   onSelectView: (view: ActiveAppView) => void;
@@ -31,12 +35,14 @@ interface HomeDashboardViewProps {
   onOpenAuth: (mode: 'login' | 'signup') => void;
   onOpenDashboard: (tab?: DashboardTab) => void;
   onBalanceChange?: (newBalance: number) => void;
+  onRefreshBalance?: () => Promise<void>;
 }
 
 export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
   user,
   userProfile,
   walletBalance,
+  isWalletLoading = false,
   purchases,
   onOpenWallet,
   onSelectView,
@@ -45,6 +51,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
   onOpenAuth,
   onOpenDashboard,
   onBalanceChange,
+  onRefreshBalance,
 }) => {
   // Direct Real-Time Firestore Balance Listener for Instant Dynamic Sync
   const [liveBalance, setLiveBalance] = useState<number | null>(null);
@@ -112,6 +119,104 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
       unsubscribeWallet();
     };
   }, [user?.uid]);
+
+  // Manual Balance Refresh State & Handler
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [refreshNotice, setRefreshNotice] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const refreshNoticeTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showRefreshNotice = (type: 'success' | 'error', message: string) => {
+    if (refreshNoticeTimerRef.current) {
+      clearTimeout(refreshNoticeTimerRef.current);
+    }
+    setRefreshNotice({ type, message });
+    refreshNoticeTimerRef.current = setTimeout(() => {
+      setRefreshNotice(null);
+    }, 3500);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (refreshNoticeTimerRef.current) {
+        clearTimeout(refreshNoticeTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleRefreshBalance = async () => {
+    // Prevent multiple simultaneous refresh requests
+    if (isRefreshing) return;
+
+    if (!user?.uid) {
+      onOpenAuth('login');
+      return;
+    }
+
+    setIsRefreshing(true);
+    setRefreshNotice(null);
+    const minSpinnerDuration = new Promise((resolve) => setTimeout(resolve, 550));
+
+    try {
+      if (!db) throw new Error('Database service unavailable.');
+
+      const userRef = doc(db, 'users', user.uid);
+      const walletRef = doc(db, 'wallets', user.uid);
+
+      const [userSnap, walletSnap] = await Promise.all([
+        getDoc(userRef).catch((e) => {
+          console.warn('[HomeDashboardView] User doc fetch notice:', e);
+          return null;
+        }),
+        getDoc(walletRef).catch((e) => {
+          console.warn('[HomeDashboardView] Wallet doc fetch notice:', e);
+          return null;
+        })
+      ]);
+
+      let confirmedBal: number | null = null;
+
+      if (walletSnap && walletSnap.exists()) {
+        const wData = walletSnap.data();
+        const rawWBal = wData?.walletBalance !== undefined ? wData?.walletBalance : wData?.balance;
+        const numWBal = typeof rawWBal === 'number' ? rawWBal : (rawWBal !== undefined ? Number(rawWBal) : null);
+        if (numWBal !== null && !isNaN(numWBal)) {
+          confirmedBal = numWBal;
+        }
+      }
+
+      if (userSnap && userSnap.exists()) {
+        const uData = userSnap.data();
+        const rawUBal = uData?.walletBalance !== undefined ? uData?.walletBalance : uData?.balance;
+        const numUBal = typeof rawUBal === 'number' ? rawUBal : (rawUBal !== undefined ? Number(rawUBal) : null);
+        if (numUBal !== null && !isNaN(numUBal)) {
+          confirmedBal = confirmedBal !== null ? Math.max(confirmedBal, numUBal) : numUBal;
+        }
+      }
+
+      // Concurrently run parent authoritative refresh
+      if (onRefreshBalance) {
+        await onRefreshBalance().catch((e) => console.warn('[HomeDashboardView] onRefreshBalance notice:', e));
+      }
+
+      if (confirmedBal !== null && !isNaN(confirmedBal)) {
+        setLiveBalance(confirmedBal);
+        if (onBalanceChangeRef.current) {
+          onBalanceChangeRef.current(confirmedBal);
+        }
+        safeLocalStorage.setItem(`zenet_cached_wallet_balance_${user.uid}`, String(confirmedBal));
+        safeLocalStorage.setItem('zenet_cached_wallet_balance', String(confirmedBal));
+      }
+
+      await minSpinnerDuration;
+      showRefreshNotice('success', 'Balance updated');
+    } catch (err: any) {
+      console.warn('[HomeDashboardView] Refresh balance failed:', err);
+      await minSpinnerDuration;
+      showRefreshNotice('error', 'Unable to refresh balance. Please check your connection.');
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
 
   // Priority: Authoritative props.walletBalance from App state > liveBalance > 0 (never hide or reset)
   const currentDisplayBalance = typeof walletBalance === 'number' && !isNaN(walletBalance)
@@ -241,21 +346,49 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
         <div className="absolute -left-8 -bottom-8 w-32 h-32 rounded-full bg-purple-400/20 blur-xl pointer-events-none zenet-glow-pulse" />
 
         <div className="relative z-10 space-y-4 sm:space-y-5">
-          {/* Header Row: Label + Active Status Badge */}
+          {/* Header Row: Label + Refresh Button */}
           <div className="flex items-center justify-between">
-            <span className="text-xs sm:text-sm font-semibold text-white/90 tracking-wide">
-              Wallet Balance
-            </span>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-xs text-white text-xs font-semibold border border-white/20 shadow-2xs">
-              <CreditCard className="w-3.5 h-3.5 text-white" />
-              <span>Active</span>
+            <div className="flex items-center gap-2">
+              <span className="text-xs sm:text-sm font-semibold text-white/90 tracking-wide">
+                Wallet Balance
+              </span>
+              {refreshNotice && (
+                <span className={`inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full backdrop-blur-xs transition animate-fade-in ${
+                  refreshNotice.type === 'error'
+                    ? 'bg-rose-500/90 text-white border border-rose-300/40 shadow-xs'
+                    : 'bg-emerald-500/90 text-white border border-emerald-300/40 shadow-xs'
+                }`}>
+                  {refreshNotice.type === 'error' ? (
+                    <AlertCircle className="w-2.5 h-2.5" />
+                  ) : (
+                    <CheckCircle2 className="w-2.5 h-2.5" />
+                  )}
+                  <span>{refreshNotice.message}</span>
+                </span>
+              )}
             </div>
+            <button
+              type="button"
+              id="home-wallet-refresh-btn"
+              onClick={handleRefreshBalance}
+              disabled={isRefreshing}
+              title="Refresh wallet balance"
+              aria-label="Refresh wallet balance"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 hover:bg-white/30 active:scale-95 transition text-white text-xs font-semibold border border-white/20 shadow-2xs cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed select-none"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 text-white ${isRefreshing ? 'animate-spin' : ''}`} />
+              <span>{isRefreshing ? 'Refreshing...' : 'Refresh'}</span>
+            </button>
           </div>
 
-          {/* Balance Display (Real user wallet balance in NGN) */}
+          {/* Balance Display (Real user wallet balance in NGN with smooth count-up animation) */}
           <div>
             <div className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white font-sans">
-              ₦{Number(currentDisplayBalance || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              <AnimatedBalance 
+                value={Number(currentDisplayBalance || 0)} 
+                isLoading={isWalletLoading && !currentDisplayBalance} 
+                decimals={2} 
+              />
             </div>
           </div>
 
@@ -333,17 +466,18 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
             </span>
           </button>
 
-          {/* Service 4: ZENET Update */}
+          {/* Service 4: Tools & Update */}
           <button
             id="quick-action-zenet-update"
             onClick={onOpenZenetUpdate}
+            aria-label="Tools & Update - System files & tools"
             className="bg-[#F8F7FD] hover:bg-[#F2EFFC] border border-[#EBE7F7] hover:border-[#5B4DF5]/40 rounded-2xl sm:rounded-[22px] p-4 sm:p-5 flex flex-col items-center justify-center text-center shadow-2xs hover:shadow-xs transition-all cursor-pointer group min-h-[125px] sm:min-h-[145px] zenet-card-enter zenet-card-interactive zenet-card-stagger-4"
           >
             <div className="w-12 h-12 rounded-2xl bg-[#EDE9FE] text-[#5B4DF5] flex items-center justify-center mb-2.5 sm:mb-3 group-hover:scale-105 group-hover:bg-[#5B4DF5] group-hover:text-white transition-all duration-200 shadow-2xs">
               <Sparkles className="w-6 h-6" />
             </div>
             <span className="font-extrabold text-xs sm:text-sm text-[#0F172A] group-hover:text-[#5B4DF5] transition-colors leading-tight">
-              ZENET Update
+              Tools & Update
             </span>
             <span className="text-[10px] sm:text-xs text-[#64748B] font-medium mt-1 leading-snug">
               System files & tools

@@ -38,6 +38,19 @@ export const OFFICIAL_SENDER_GMAIL = 'Zenethubifficial@gmail.com';
 // In-memory set for fast local idempotency deduplication
 const inMemorySentKeys = new Set<string>();
 
+// Circuit breaker for invalid SMTP credentials (e.g. 534-5.7.9 Application-specific password required)
+let smtpAuthCooldownUntil = 0;
+let smtpAuthCooldownReason = '';
+
+export function isSmtpAuthCoolingDown(): boolean {
+  return Date.now() < smtpAuthCooldownUntil;
+}
+
+export function resetSmtpAuthCooldown(): void {
+  smtpAuthCooldownUntil = 0;
+  smtpAuthCooldownReason = '';
+}
+
 /**
  * Validates and retrieves current server-side email credentials
  */
@@ -126,6 +139,24 @@ export function getEmailServiceStatus(): EmailServiceStatus & { officialSender: 
     };
   }
 
+  if (isSmtpAuthCoolingDown()) {
+    return {
+      configured: false,
+      provider: 'gmail_smtp',
+      senderAddress: config.fromEmail,
+      officialSender: OFFICIAL_SENDER_GMAIL,
+      hasAppPassword,
+      missingVariables: ['Valid 16-character Google App Password (https://myaccount.google.com/apppasswords)'],
+      setupInstructions:
+        `Gmail SMTP authentication error: ${smtpAuthCooldownReason || 'Application-specific password required'}.\n\n` +
+        `Google requires a 16-character App Password when 2-Step Verification is active on ${config.gmailUser || OFFICIAL_SENDER_GMAIL}.\n` +
+        `To fix:\n` +
+        `1. Visit: https://myaccount.google.com/apppasswords\n` +
+        `2. Generate an App Password for 'ZENET HUB'\n` +
+        `3. Set GMAIL_APP_PASSWORD to the generated 16-character code (e.g. xxxx xxxx xxxx xxxx) in your hosting environment (.env).`
+    };
+  }
+
   return {
     configured: true,
     provider: config.provider,
@@ -163,6 +194,7 @@ export async function verifySmtpConnection(): Promise<{ ok: boolean; message: st
 
   try {
     await transporter.verify();
+    resetSmtpAuthCooldown();
     return {
       ok: true,
       provider: config.provider,
@@ -170,11 +202,19 @@ export async function verifySmtpConnection(): Promise<{ ok: boolean; message: st
       message: `SMTP connection to ${config.provider} verified successfully! Ready to deliver emails from ${config.fromEmail}.`
     };
   } catch (err: any) {
+    const errorMsg = String(err?.message || err);
+    if (/534|application-specific|app password|invalidsecondfactor|eauth|535/i.test(errorMsg)) {
+      smtpAuthCooldownUntil = Date.now() + 5 * 60 * 1000;
+      smtpAuthCooldownReason = errorMsg;
+      console.warn(`[EmailService Notice] Gmail SMTP rejected credentials (534 Google App Password required):`, errorMsg.split('\n')[0]);
+    } else {
+      console.warn(`[EmailService Notice] SMTP connection verification notice:`, errorMsg.split('\n')[0]);
+    }
     return {
       ok: false,
       provider: config.provider,
       senderAddress: config.fromEmail,
-      message: `SMTP verification failed: ${err?.message || err}`
+      message: `SMTP verification notice: ${errorMsg}`
     };
   }
 }
@@ -229,7 +269,7 @@ function getTransporter(): { transporter: Transporter | null; provider: string; 
     lastTransporterConfigKey = currentKey;
     return { transporter: cachedTransporter, provider: config.provider, fromEmail: config.fromEmail };
   } catch (err: any) {
-    console.error('[EmailService] Failed to initialize email transporter:', err?.message || err);
+    console.warn('[EmailService Notice] Failed to initialize email transporter:', err?.message || err);
     return { transporter: null, provider: 'none', fromEmail: config.fromEmail };
   }
 }
@@ -482,6 +522,16 @@ export async function sendZenetEmail({
     };
   }
 
+  // If SMTP authentication recently failed (e.g. 534 Google App Password required), bypass network calls during cooldown
+  if (isSmtpAuthCoolingDown()) {
+    return {
+      success: false,
+      provider: provider || 'gmail_smtp',
+      recipient: cleanTo,
+      error: 'Google 16-character App Password required (https://myaccount.google.com/apppasswords). Email notification paused during cooldown.'
+    };
+  }
+
   // 3. Dispatch real email via Nodemailer
   try {
     const info = await transporter.sendMail({
@@ -532,12 +582,19 @@ export async function sendZenetEmail({
       recipient: cleanTo
     };
   } catch (sendErr: any) {
-    console.error(`[EmailService Error] Failed to send email to ${cleanTo}:`, sendErr?.message || sendErr);
+    const errorMsg = String(sendErr?.message || sendErr || '');
+    if (/534|application-specific|app password|invalidsecondfactor|eauth|535/i.test(errorMsg)) {
+      smtpAuthCooldownUntil = Date.now() + 5 * 60 * 1000;
+      smtpAuthCooldownReason = errorMsg;
+      console.warn(`[EmailService Notice] Gmail SMTP rejected credentials for ${cleanTo} (534: Google 16-character App Password required). Notifications paused for 5 minutes.`);
+    } else {
+      console.warn(`[EmailService Notice] Email dispatch status for ${cleanTo}:`, errorMsg.split('\n')[0]);
+    }
     return {
       success: false,
       provider,
       recipient: cleanTo,
-      error: sendErr?.message || 'Email delivery failed'
+      error: errorMsg || 'Email delivery failed'
     };
   }
 }

@@ -1,8 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { User } from 'firebase/auth';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { storage } from '../lib/firebase';
+import { processAndCompressImage } from '../lib/imageUtils';
 import { CategoryType, AccountListing, UserProfile } from '../types';
 import { isAuthorizedOwner } from '../lib/authorizedOwners';
-import { X, PlusCircle, ShieldCheck, Sparkles, Image, Check, AlertCircle, Key, Lock, Eye, EyeOff, Info, Edit, Trash2 } from 'lucide-react';
+import { PlatformIcon } from './PlatformIcon';
+import { X, PlusCircle, ShieldCheck, Sparkles, Image, Check, AlertCircle, Key, Lock, Eye, EyeOff, Info, Edit, Trash2, Upload } from 'lucide-react';
 
 interface CreateListingModalProps {
   user: User | null;
@@ -35,6 +39,9 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
   const [sellerWhatsapp, setSellerWhatsapp] = useState(userProfile?.whatsapp || '');
   const [sellerTelegram, setSellerTelegram] = useState(userProfile?.telegram || '');
   const [imageUrl, setImageUrl] = useState('');
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [imageUploadError, setImageUploadError] = useState('');
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Private Digital Product Details Credentials
   const [accountEmail, setAccountEmail] = useState('');
@@ -87,6 +94,8 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
     setNiche('General / Marketing');
     setDescription('');
     setImageUrl('');
+    setUploadingImage(false);
+    setImageUploadError('');
     setAccountEmail('');
     setAccountPassword('');
     setRecoveryInfo('');
@@ -97,6 +106,59 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
     setInventoryAccounts([]);
     setEditingIndex(null);
     setError('');
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setImageUploadError('Please select a valid image file (PNG, JPG, or WEBP).');
+      e.target.value = '';
+      return;
+    }
+
+    setUploadingImage(true);
+    setImageUploadError('');
+
+    try {
+      // 1. Instant compressed data URL so preview appears immediately and persists reliably in Firestore
+      const compressedDataUrl = await processAndCompressImage(file, {
+        maxWidth: 800,
+        maxHeight: 800,
+        quality: 0.82
+      });
+
+      setImageUrl(compressedDataUrl);
+
+      // 2. Try syncing to Firebase Storage quickly (fallback to compressed data URL on timeout/network failure)
+      try {
+        const response = await fetch(compressedDataUrl);
+        const blob = await response.blob();
+        const cleanName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
+        const folderId = user?.uid || 'seller';
+        const fileRef = ref(storage, `product-images/${folderId}/${Date.now()}_${cleanName}`);
+        const uploadPromise = uploadBytes(fileRef, blob).then((snap) => getDownloadURL(snap.ref));
+        const timeoutPromise = new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000));
+        const downloadUrl = await Promise.race([uploadPromise, timeoutPromise]);
+
+        if (downloadUrl && typeof downloadUrl === 'string') {
+          setImageUrl((prev) => (prev === compressedDataUrl ? downloadUrl : prev));
+        }
+      } catch (storageErr) {
+        console.warn('Storage upload fallback to compressed image:', storageErr);
+      }
+    } catch (err: any) {
+      setImageUploadError(err?.message || 'Failed to process selected image.');
+    } finally {
+      setUploadingImage(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleRemoveImage = () => {
+    setImageUrl('');
+    setImageUploadError('');
   };
 
   // Check if form has modified/unsaved data
@@ -221,25 +283,6 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
     }
   };
 
-  // Default sample images by category
-  const defaultImages: Record<CategoryType, string> = {
-    Facebook: 'https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?auto=format&fit=crop&w=800&q=80',
-    TikTok: 'https://images.unsplash.com/photo-1611605698335-8b1569810432?auto=format&fit=crop&w=800&q=80',
-    Instagram: 'https://images.unsplash.com/photo-1611262588024-d12430b98920?auto=format&fit=crop&w=800&q=80',
-    Gmail: 'https://images.unsplash.com/photo-1596526131083-e8c633c948d2?auto=format&fit=crop&w=800&q=80',
-    'Twitter/X': 'https://images.unsplash.com/photo-1611605698323-b1e992d37a8c?auto=format&fit=crop&w=800&q=80',
-    Telegram: 'https://images.unsplash.com/photo-1614680376593-902f749f705c?auto=format&fit=crop&w=800&q=80',
-    Discord: 'https://images.unsplash.com/photo-1614680376573-df3480f0c6ff?auto=format&fit=crop&w=800&q=80',
-    Reddit: 'https://images.unsplash.com/photo-1614680376408-81e91ffe3db7?auto=format&fit=crop&w=800&q=80',
-    Snapchat: 'https://images.unsplash.com/photo-1611162616475-46b635cb6868?auto=format&fit=crop&w=800&q=80',
-    LinkedIn: 'https://images.unsplash.com/photo-1611944212129-29977ae1398c?auto=format&fit=crop&w=800&q=80',
-    Pinterest: 'https://images.unsplash.com/photo-1611162618071-b39a2ec055fb?auto=format&fit=crop&w=800&q=80',
-    Threads: 'https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?auto=format&fit=crop&w=800&q=80',
-    WhatsApp: 'https://images.unsplash.com/photo-1614680376593-902f749f705c?auto=format&fit=crop&w=800&q=80',
-    YouTube: 'https://images.unsplash.com/photo-1611162616475-46b635cb6868?auto=format&fit=crop&w=800&q=80',
-    All: 'https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?auto=format&fit=crop&w=800&q=80',
-    Other: 'https://images.unsplash.com/photo-1563986768609-322da13575f3?auto=format&fit=crop&w=800&q=80'
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -338,6 +381,12 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
       } : {
         ...currentFormAccount
       };
+      const isOwner = Boolean(
+        isAuthorizedOwner(user, userProfile) ||
+        userProfile?.role === 'owner'
+      );
+      const initialApprovalStatus: 'approved' | 'pending' = isOwner ? 'approved' : 'pending';
+      const initialStatus: 'active' | 'reserved' = isOwner ? 'active' : 'reserved';
 
       await onSubmit({
         title: title.trim(),
@@ -355,15 +404,15 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
         creatorId: user.uid,
         createdBy: user.uid,
         creatorEmail: user.email || '',
-        creatorRole: userProfile?.role || 'admin',
+        creatorRole: isOwner ? 'owner' : (userProfile?.role || 'admin'),
         sellerName: user.displayName || userProfile?.displayName || user.email?.split('@')[0] || 'Market Seller',
         sellerEmail: user.email || '',
         sellerWhatsapp: sellerWhatsapp.trim(),
         sellerTelegram: sellerTelegram.trim(),
         sellerRating: 5.0,
         sellerSalesCount: 1,
-        status: 'reserved',
-        approvalStatus: 'pending',
+        status: initialStatus,
+        approvalStatus: initialApprovalStatus,
         featured: false,
         imageUrl: imageUrl.trim(),
         images: imageUrl.trim() ? [imageUrl.trim()] : [],
@@ -371,7 +420,12 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
         stock: stockCount > 0 ? stockCount : 1,
         stockCount: stockCount > 0 ? stockCount : 1,
         inventory: inventoryForDoc,
-        digitalProductDetails: mainDigitalDetails
+        digitalProductDetails: mainDigitalDetails,
+        ...(isOwner ? {
+          approvedAt: new Date().toISOString(),
+          approvedBy: user.email || 'Owner',
+          approvedPrice: Number(price) || 0
+        } : {})
       }, finalInventoryList);
       resetAllFormState();
       onClose();
@@ -409,29 +463,29 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto zenet-modal-backdrop">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto zenet-modal-backdrop">
       <div 
-        className="bg-white border border-[#EBE7F7] rounded-2xl sm:rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl my-auto max-h-[92vh] flex flex-col relative text-[#0F172A] zenet-modal-dialog"
+        className="bg-white border-0 sm:border border-[#EBE7F7] rounded-none sm:rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl my-0 sm:my-auto h-[100dvh] sm:h-auto sm:max-h-[92vh] flex flex-col relative text-[#0F172A] zenet-modal-dialog"
         onClick={(e) => e.stopPropagation()}
       >
         
         {/* Header */}
         <div className="bg-[#F8F7FD] px-4 sm:px-6 py-3.5 sm:py-4 border-b border-[#EBE7F7] flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2">
-            <PlusCircle className="w-5 h-5 text-[#5B4DF5]" />
-            <h2 className="font-extrabold text-[#0F172A] text-base sm:text-lg">List Social Media Account</h2>
+          <div className="flex items-center gap-2 min-w-0">
+            <PlusCircle className="w-5 h-5 text-[#5B4DF5] shrink-0" />
+            <h2 className="font-extrabold text-[#0F172A] text-base sm:text-lg truncate">List Social Media Account</h2>
           </div>
           <button
             type="button"
             onClick={handleRequestClose}
-            className="p-1.5 sm:p-2 text-[#64748B] hover:text-[#0F172A] bg-white border border-[#EBE7F7] rounded-full transition cursor-pointer shadow-2xs"
+            className="p-1.5 sm:p-2 text-[#64748B] hover:text-[#0F172A] bg-white border border-[#EBE7F7] rounded-full transition cursor-pointer shadow-2xs shrink-0"
           >
             <X className="w-4 h-4 sm:w-5 sm:h-5" />
           </button>
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-4 sm:space-y-5 text-xs sm:text-sm">
+        <form onSubmit={handleSubmit} className="p-3.5 sm:p-6 overflow-y-auto overflow-x-hidden flex-1 space-y-4 sm:space-y-5 text-xs sm:text-sm">
           
           {error && (
             <div className="bg-rose-50 border border-rose-200 text-rose-700 p-3 rounded-xl flex items-center gap-2">
@@ -453,13 +507,14 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                   type="button"
                   key={cat}
                   onClick={() => setCategory(cat)}
-                  className={`py-2 px-2.5 rounded-full font-bold border transition text-center text-xs cursor-pointer truncate ${
+                  className={`py-2 px-2.5 rounded-full font-bold border transition text-xs cursor-pointer flex items-center justify-center gap-1.5 min-w-0 ${
                     category === cat
                       ? 'bg-[#EDE9FE] text-[#5B4DF5] border-[#5B4DF5] shadow-xs ring-2 ring-[#5B4DF5]/20'
                       : 'bg-[#F8F7FD] text-[#64748B] border-[#EBE7F7] hover:border-[#5B4DF5]/40 hover:text-[#0F172A]'
                   }`}
                 >
-                  {cat}
+                  <PlatformIcon category={cat} size="xs" />
+                  <span className="truncate">{cat}</span>
                 </button>
               ))}
             </div>
@@ -503,6 +558,93 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
               onChange={(e) => setDescription(e.target.value)}
               className="w-full bg-[#F8F7FD] text-[#0F172A] p-3 rounded-2xl border border-[#EBE7F7] focus:outline-none focus:border-[#5B4DF5] focus:bg-white"
             />
+          </div>
+
+          {/* Small Product Image Upload Field directly under Description */}
+          <div className="bg-[#F8F7FD] border border-[#EBE7F7] rounded-2xl p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-xs font-bold text-[#0F172A] flex items-center gap-1.5">
+                <Image className="w-3.5 h-3.5 text-[#5B4DF5]" />
+                <span>Product Image (Optional)</span>
+              </label>
+              <span className="text-[10px] text-[#64748B] font-medium">Shown on product card</span>
+            </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleImageUpload}
+              className="hidden"
+            />
+
+            {imageUrl ? (
+              <div className="flex items-center justify-between gap-3 bg-white border border-[#EBE7F7] p-2 rounded-xl">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="relative w-12 h-12 rounded-xl overflow-hidden border border-[#DDD6FE] bg-[#F8F7FD] shrink-0">
+                    <img
+                      src={imageUrl}
+                      alt="Product preview"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-[#0F172A] truncate flex items-center gap-1">
+                      <Check className="w-3 h-3 text-emerald-600 shrink-0" />
+                      <span>{uploadingImage ? 'Syncing image...' : 'Image ready'}</span>
+                    </p>
+                    <p className="text-[10px] text-[#64748B] truncate">Saved with listing automatically</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    disabled={uploadingImage}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="px-2.5 py-1.5 bg-[#EDE9FE] hover:bg-[#DDD6FE] text-[#5B4DF5] font-bold text-[11px] rounded-lg transition cursor-pointer disabled:opacity-50"
+                  >
+                    Replace
+                  </button>
+                  <button
+                    type="button"
+                    disabled={uploadingImage}
+                    onClick={handleRemoveImage}
+                    className="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-bold text-[11px] rounded-lg transition cursor-pointer disabled:opacity-50"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={uploadingImage}
+                onClick={() => fileInputRef.current?.click()}
+                className="w-full flex items-center justify-between gap-2 bg-white hover:bg-[#FAF8FE] border border-dashed border-[#DDD6FE] hover:border-[#5B4DF5] px-3 py-2.5 rounded-xl transition cursor-pointer text-left disabled:opacity-50"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-lg bg-[#EDE9FE] text-[#5B4DF5] flex items-center justify-center shrink-0">
+                    <Upload className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="block text-xs font-bold text-[#0F172A] truncate">
+                      {uploadingImage ? 'Processing image...' : 'Upload Product Image'}
+                    </span>
+                    <span className="block text-[10px] text-[#64748B] truncate">
+                      PNG, JPG or WEBP • Small thumbnail preview
+                    </span>
+                  </div>
+                </div>
+                <span className="text-[11px] font-extrabold text-[#5B4DF5] bg-[#EDE9FE] px-2.5 py-1 rounded-lg shrink-0">
+                  Choose File
+                </span>
+              </button>
+            )}
+
+            {imageUploadError && (
+              <p className="text-[11px] text-rose-600 font-semibold">{imageUploadError}</p>
+            )}
           </div>
 
           {/* Secure Digital Product Details Section (Multi-Stock Inventory Manager) */}
@@ -683,29 +825,31 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                   </div>
 
                   {customFields.map((cf) => (
-                    <div key={cf.id} className="flex items-center gap-2 bg-[#F8F7FD] p-2 rounded-xl border border-[#EBE7F7]">
+                    <div key={cf.id} className="flex flex-col sm:flex-row sm:items-center gap-2 bg-[#F8F7FD] p-2 rounded-xl border border-[#EBE7F7]">
                       <input
                         type="text"
                         placeholder="Field Name (e.g. Recovery Email)"
                         value={cf.label}
                         onChange={(e) => handleUpdateCustomField(cf.id, 'label', e.target.value)}
-                        className="w-1/3 sm:w-2/5 bg-white text-[#0F172A] text-xs p-2 rounded-lg border border-[#EBE7F7] focus:outline-none focus:border-[#5B4DF5]"
+                        className="w-full sm:w-2/5 bg-white text-[#0F172A] text-xs p-2 rounded-lg border border-[#EBE7F7] focus:outline-none focus:border-[#5B4DF5]"
                       />
-                      <input
-                        type="text"
-                        placeholder="Delivery Value"
-                        value={cf.value}
-                        onChange={(e) => handleUpdateCustomField(cf.id, 'value', e.target.value)}
-                        className="flex-1 bg-white text-[#0F172A] text-xs p-2 rounded-lg border border-[#EBE7F7] focus:outline-none focus:border-[#5B4DF5] font-mono"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveCustomField(cf.id)}
-                        className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition cursor-pointer"
-                        title="Remove Field"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      <div className="flex items-center gap-2 flex-1 min-w-0">
+                        <input
+                          type="text"
+                          placeholder="Delivery Value"
+                          value={cf.value}
+                          onChange={(e) => handleUpdateCustomField(cf.id, 'value', e.target.value)}
+                          className="flex-1 min-w-0 bg-white text-[#0F172A] text-xs p-2 rounded-lg border border-[#EBE7F7] focus:outline-none focus:border-[#5B4DF5] font-mono"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveCustomField(cf.id)}
+                          className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition cursor-pointer shrink-0"
+                          title="Remove Field"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -759,11 +903,11 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
             </button>
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || uploadingImage}
               className="flex-1 bg-[#5B4DF5] hover:bg-[#4838EE] text-white font-extrabold py-3 rounded-full shadow-md transition cursor-pointer disabled:opacity-50 text-xs sm:text-sm flex items-center justify-center gap-2 zenet-btn-interactive"
             >
               <PlusCircle className="w-4 h-4" />
-              <span>{loading ? 'Publishing Listing...' : 'Publish Account Listing'}</span>
+              <span>{loading ? 'Publishing Listing...' : uploadingImage ? 'Uploading Image...' : 'Publish Account Listing'}</span>
             </button>
           </div>
 

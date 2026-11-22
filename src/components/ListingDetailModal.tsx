@@ -3,6 +3,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { AccountListing } from '../types';
 import { isListingPendingApproval } from '../utils/listingVisibility';
+import { PlatformIcon } from './PlatformIcon';
 import { X, Lock, Trash2, Clock } from 'lucide-react';
 
 interface ListingDetailModalProps {
@@ -71,18 +72,27 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
     ? (current.description.length > 220 ? current.description.substring(0, 220) + '...' : current.description)
     : 'Verified account with instant digital delivery and secure takeover guaranteed.';
 
+  const hasCustomImage = Boolean(
+    current.imageUrl &&
+    !current.imageUrl.includes('unsplash.com') &&
+    !current.imageUrl.includes('images.unsplash')
+  );
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-sm overflow-y-auto zenet-modal-backdrop">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/70 backdrop-blur-sm overflow-y-auto zenet-modal-backdrop">
       <div 
-        className="bg-white border border-purple-100 rounded-2xl sm:rounded-3xl w-full max-w-md overflow-hidden shadow-2xl relative flex flex-col text-slate-900 p-4 sm:p-6 gap-4 sm:gap-5 my-auto max-h-[92dvh] sm:max-h-[90vh] zenet-modal-dialog"
+        className="bg-white border border-purple-100 rounded-2xl sm:rounded-3xl w-full max-w-md overflow-hidden shadow-2xl relative flex flex-col text-slate-900 p-4 sm:p-6 gap-4 sm:gap-5 my-auto max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto overflow-x-hidden zenet-modal-dialog"
         onClick={(e) => e.stopPropagation()}
       >
         
-        {/* Header: Title and Close Cross */}
-        <div className="flex items-start justify-between gap-4">
-          <div className="space-y-1">
-            <span className="text-purple-600 font-bold text-xs uppercase tracking-wider">Preview Product</span>
-            <h2 className="text-xl font-black text-slate-900 tracking-tight leading-snug">{current.title}</h2>
+        {/* Header: Platform Icon, Title and Close Cross */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3 min-w-0">
+            <PlatformIcon category={current.category} title={current.title} size="md" className="shrink-0 mt-0.5" />
+            <div className="space-y-0.5 min-w-0">
+              <span className="text-purple-600 font-bold text-xs uppercase tracking-wider block truncate">{current.category || 'Product'} • Preview</span>
+              <h2 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight leading-snug break-words">{current.title}</h2>
+            </div>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
             {canDelete && onDelete && (
@@ -108,6 +118,18 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Optional Uploaded Product Image */}
+        {hasCustomImage && (
+          <div className="relative w-full h-36 sm:h-40 rounded-2xl overflow-hidden border border-purple-100 bg-purple-50/40 shrink-0">
+            <img
+              src={current.imageUrl}
+              alt={current.title}
+              className="w-full h-full object-cover"
+              referrerPolicy="no-referrer"
+            />
+          </div>
+        )}
 
         {/* Short Description */}
         <div className="bg-purple-50/40 border border-purple-100 rounded-2xl p-4">

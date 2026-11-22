@@ -359,8 +359,8 @@ export const ZenetUpdateAdminModal: React.FC<ZenetUpdateAdminModalProps> = ({
   if (!isOwner) {
     return (
       <div id="zenet-update-admin-modal" className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm">
-        <div className="relative w-full max-w-md bg-white border border-pink-200 rounded-3xl p-6 text-center space-y-4 shadow-2xl">
-          <div className="w-12 h-12 rounded-full bg-pink-50 text-pink-600 flex items-center justify-center mx-auto border border-pink-200">
+        <div className="relative w-full max-w-md bg-white border border-red-200 rounded-3xl p-6 text-center space-y-4 shadow-2xl">
+          <div className="w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto border border-red-200">
             <AlertCircle className="w-6 h-6" />
           </div>
           <h3 className="text-lg font-black text-slate-900">Owner Authorization Required</h3>
@@ -369,7 +369,7 @@ export const ZenetUpdateAdminModal: React.FC<ZenetUpdateAdminModalProps> = ({
           </p>
           <button
             onClick={onClose}
-            className="w-full px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black transition cursor-pointer"
+            className="w-full px-6 py-2.5 rounded-xl bg-[#5B4DF5] hover:bg-[#4839EB] text-white text-xs font-black transition cursor-pointer"
           >
             Close Window
           </button>
@@ -387,21 +387,21 @@ export const ZenetUpdateAdminModal: React.FC<ZenetUpdateAdminModalProps> = ({
         {/* Header */}
         <div className="relative p-5 sm:p-6 bg-white border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center space-x-3.5">
-            <div className="p-3 rounded-2xl bg-blue-50 border border-blue-200 text-blue-600 shadow-xs flex items-center justify-center">
-              <Sparkles className="w-6 h-6 text-blue-600" />
+            <div className="p-3 rounded-2xl bg-[#EDE9FE] border border-[#DDD6FE] text-[#5B4DF5] shadow-xs flex items-center justify-center">
+              <Sparkles className="w-6 h-6 text-[#5B4DF5]" />
             </div>
             <div>
               <div className="flex items-center space-x-2">
                 <h3 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
                   Add Product to Generate Update
                 </h3>
-                <span className="bg-pink-50 text-pink-700 border border-pink-200 font-black text-[9px] px-2.5 py-0.5 rounded-full uppercase tracking-wider flex items-center gap-1 shadow-xs">
-                  <ShieldCheck className="w-3 h-3 text-pink-600" />
+                <span className="bg-[#EDE9FE] text-[#5B4DF5] border border-[#DDD6FE] font-black text-[9px] px-2.5 py-0.5 rounded-full uppercase tracking-wider flex items-center gap-1 shadow-xs">
+                  <ShieldCheck className="w-3 h-3 text-[#5B4DF5]" />
                   OWNER ONLY
                 </span>
               </div>
               <p className="text-xs text-slate-500 font-medium mt-0.5">
-                Create & manage products that appear inside the live ZENET HUB Update marketplace.
+                Create & manage products that appear inside the live Tools & Update marketplace.
               </p>
             </div>
           </div>
@@ -445,7 +445,7 @@ export const ZenetUpdateAdminModal: React.FC<ZenetUpdateAdminModalProps> = ({
           {editingProduct && (
             <button
               onClick={resetForm}
-              className="text-xs text-pink-600 hover:text-pink-700 underline cursor-pointer"
+              className="text-xs text-red-600 hover:text-red-700 underline cursor-pointer"
             >
               Cancel Edit
             </button>
@@ -456,13 +456,13 @@ export const ZenetUpdateAdminModal: React.FC<ZenetUpdateAdminModalProps> = ({
         {statusMessage && (
           <div className={`px-6 py-3 border-b text-xs font-bold flex items-center space-x-2 ${
             statusMessage.type === 'success' 
-              ? 'bg-blue-50 border-blue-200 text-blue-700' 
-              : 'bg-pink-50 border-pink-200 text-pink-700'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-700' 
+              : 'bg-red-50 border-red-200 text-red-700'
           }`}>
             {statusMessage.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 shrink-0 text-blue-600" />
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
             ) : (
-              <AlertCircle className="w-4 h-4 shrink-0 text-pink-600" />
+              <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
             )}
             <span>{statusMessage.text}</span>
           </div>
@@ -475,7 +475,7 @@ export const ZenetUpdateAdminModal: React.FC<ZenetUpdateAdminModalProps> = ({
               {/* Field 1: Product Name */}
               <div className="space-y-1.5">
                 <label className="block text-xs font-black uppercase tracking-wider text-slate-700">
-                  Product Name <span className="text-pink-600">*</span>
+                  Product Name <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -491,7 +491,7 @@ export const ZenetUpdateAdminModal: React.FC<ZenetUpdateAdminModalProps> = ({
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="block text-xs font-black uppercase tracking-wider text-slate-700">
-                    Product Image (Cover Photo) <span className="text-pink-600">*</span>
+                    Product Image (Cover Photo) <span className="text-red-500">*</span>
                   </label>
                   <span className="text-[11px] text-blue-600 font-medium flex items-center gap-1">
                     <ClipboardPaste className="w-3 h-3" /> Supports Drag, Drop & Ctrl+V Paste
@@ -550,8 +550,14 @@ export const ZenetUpdateAdminModal: React.FC<ZenetUpdateAdminModalProps> = ({
                       <>
                         <img 
                           src={productImage} 
+                          alt="" 
+                          aria-hidden="true"
+                          className="absolute inset-0 w-full h-full object-cover blur-xl opacity-20 pointer-events-none scale-105"
+                        />
+                        <img 
+                          src={productImage} 
                           alt="Cover preview" 
-                          className="w-full h-full object-cover transition duration-200"
+                          className="relative z-10 max-h-full max-w-full w-auto h-auto object-contain p-2"
                           referrerPolicy="no-referrer"
                         />
                         {uploadingImage && (
@@ -563,7 +569,7 @@ export const ZenetUpdateAdminModal: React.FC<ZenetUpdateAdminModalProps> = ({
                         <button
                           type="button"
                           onClick={() => { setProductImage(''); if (fileInputRef.current) fileInputRef.current.value = ''; }}
-                          className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/70 hover:bg-pink-600 text-white transition cursor-pointer"
+                          className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/70 hover:bg-red-600 text-white transition cursor-pointer"
                           title="Remove image"
                         >
                           <X className="w-3.5 h-3.5" />
@@ -583,7 +589,7 @@ export const ZenetUpdateAdminModal: React.FC<ZenetUpdateAdminModalProps> = ({
               {/* Field 3: Description */}
               <div className="space-y-1.5">
                 <label className="block text-xs font-black uppercase tracking-wider text-slate-700">
-                  Description <span className="text-pink-600">*</span>
+                  Description <span className="text-red-500">*</span>
                 </label>
                 <textarea
                   required
@@ -598,7 +604,7 @@ export const ZenetUpdateAdminModal: React.FC<ZenetUpdateAdminModalProps> = ({
               {/* Field 4: Price */}
               <div className="space-y-1.5">
                 <label className="block text-xs font-black uppercase tracking-wider text-slate-700">
-                  Price (₦ NGN) <span className="text-pink-600">*</span>
+                  Price (₦ NGN) <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500 font-bold">
@@ -622,7 +628,7 @@ export const ZenetUpdateAdminModal: React.FC<ZenetUpdateAdminModalProps> = ({
                 <div className="flex items-center justify-between mb-1">
                   <label className="text-xs font-black uppercase tracking-wider text-blue-900 flex items-center space-x-1.5">
                     <Lock className="w-3.5 h-3.5 text-blue-600" />
-                    <span>Private Delivery Link <span className="text-pink-600">*</span></span>
+                    <span>Private Delivery Link <span className="text-red-500">*</span></span>
                   </label>
                   <span className="text-[10px] text-blue-700 font-semibold bg-blue-100 px-2 py-0.5 rounded border border-blue-200">
                     HIDDEN UNTIL PURCHASE
@@ -706,14 +712,22 @@ export const ZenetUpdateAdminModal: React.FC<ZenetUpdateAdminModalProps> = ({
                       className="bg-white border border-slate-200 hover:border-blue-300 rounded-2xl overflow-hidden flex flex-col transition duration-200 group shadow-xs"
                     >
                       {/* Product Image Cover */}
-                      <div className="relative aspect-video w-full bg-slate-100 overflow-hidden border-b border-slate-100">
+                      <div className="relative h-44 w-full bg-[#F8F7FD] overflow-hidden border-b border-[#EBE7F7] flex items-center justify-center">
                         {item.imageUrl ? (
-                          <img 
-                            src={item.imageUrl} 
-                            alt={item.name} 
-                            className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-                            referrerPolicy="no-referrer"
-                          />
+                          <>
+                            <img 
+                              src={item.imageUrl} 
+                              alt="" 
+                              aria-hidden="true"
+                              className="absolute inset-0 w-full h-full object-cover blur-xl opacity-20 pointer-events-none scale-105"
+                            />
+                            <img 
+                              src={item.imageUrl} 
+                              alt={item.name} 
+                              className="relative z-10 max-h-full max-w-full w-auto h-auto object-contain p-2"
+                              referrerPolicy="no-referrer"
+                            />
+                          </>
                         ) : (
                           <div className="w-full h-full flex items-center justify-center text-slate-300">
                             <ImageIcon className="w-8 h-8" />

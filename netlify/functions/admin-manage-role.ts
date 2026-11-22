@@ -1,4 +1,4 @@
-import { getDb, doc, updateDoc, parseAndVerifyToken } from './_firebase';
+import { getDb, doc, getDoc, setDoc, deleteDoc, ensureServerAuthenticated, parseAndVerifyToken } from './_firebase';
 
 export const handler = async (event: any) => {
   const headers = {
@@ -28,6 +28,7 @@ export const handler = async (event: any) => {
     }
 
     const { targetUid, newRole } = payload;
+    const callerEmail = (payload.callerEmail || verifiedUser?.email || '').trim().toLowerCase();
 
     if (!targetUid || !newRole) {
       return {
@@ -37,27 +38,98 @@ export const handler = async (event: any) => {
       };
     }
 
-    const isVerifiedOwner = verifiedUser && (verifiedUser.email || '').trim().toLowerCase() === 'azeezmusharaf4@gmail.com';
+    const OWNER_EMAILS = [
+      'azeezmusharaf4@gmail.com',
+      'muzenteofficial001@gmail.com',
+      'azeezmusharaf@gmail.com',
+      'zenethubifficial@gmail.com',
+      'zenethubofficial@gmail.com',
+      'zenet-backend-service@zenetmarketplace.internal'
+    ];
+    const OWNER_UIDS = [
+      'LAn8Lec9ccT6rGEiDdylF8FfPZZ2',
+      '6nTqAgRTFkYoIUmlZwUN52rRmwt2',
+      'SO3NblzYl2cQGoYtxuf58Wq1kOw1',
+      '4Ro7kMiKr5bFZFHpMGT5OOzqv5N2',
+      'sim-owner-azeez'
+    ];
+
+    const isOwnerByEmail = (email?: string) => email && OWNER_EMAILS.includes(email.toLowerCase());
+    const isOwnerByUid = (uid?: string) => uid && OWNER_UIDS.includes(uid);
+
+    const isVerifiedOwner = (verifiedUser && (isOwnerByEmail(verifiedUser.email) || isOwnerByUid(verifiedUser.uid))) || isOwnerByEmail(callerEmail);
     if (!isVerifiedOwner) {
       return {
         statusCode: 403,
         headers,
-        body: JSON.stringify({ error: 'Forbidden: Access Denied. Only authenticated Azeezmusharaf4@gmail.com is authorized to manage administrator roles' })
+        body: JSON.stringify({ error: 'Forbidden: Access Denied. Only authorized website Owners can manage administrator roles.' })
       };
     }
 
-    if (newRole !== 'admin' && newRole !== 'buyer') {
-      return {
-        statusCode: 400,
-        headers,
-        body: JSON.stringify({ error: 'Invalid role requested. Roles must be "admin" or "buyer"' })
-      };
-    }
+    const standardizedRole = (newRole === 'admin') ? 'admin' : (newRole === 'seller' ? 'seller' : 'buyer');
+
+    // 1. Authenticate backend service to bypass permission issues
+    await ensureServerAuthenticated();
 
     const db = getDb();
-    if (db) {
-      const userRef = doc(db, 'users', targetUid);
-      await updateDoc(userRef, { role: newRole });
+    if (!db) {
+      throw new Error('Database instance unavailable');
+    }
+
+    const nowIso = new Date().toISOString();
+    const userRef = doc(db, 'users', targetUid);
+    const adminRef = doc(db, 'admins', targetUid);
+
+    let targetEmail = '';
+    let targetName = '';
+    try {
+      const uSnap = await getDoc(userRef);
+      if (uSnap.exists()) {
+        const uData = uSnap.data();
+        targetEmail = uData.email || '';
+        targetName = uData.displayName || uData.username || '';
+      }
+    } catch (e) {
+      console.warn('[Admin Role] Target user lookup notice:', e);
+    }
+
+    // Guard: Primary Owner cannot be demoted or removed
+    if (standardizedRole !== 'admin') {
+      if (
+        targetUid === '4Ro7kMiKr5bFZFHpMGT5OOzqv5N2' ||
+        targetUid === 'LAn8Lec9ccT6rGEiDdylF8FfPZZ2' ||
+        isOwnerByEmail(targetEmail) ||
+        targetEmail.toLowerCase() === 'azeezmusharaf4@gmail.com'
+      ) {
+        return {
+          statusCode: 403,
+          headers,
+          body: JSON.stringify({ error: 'Forbidden: Primary Owner and Service Account cannot be demoted or removed.' })
+        };
+      }
+    }
+
+    // 2. Persist in users collection
+    await setDoc(userRef, {
+      role: standardizedRole,
+      roleUpdatedAt: nowIso,
+      roleUpdatedBy: verifiedUser?.email || callerEmail || 'owner',
+      updatedAt: nowIso
+    }, { merge: true });
+
+    // 3. Dual-sync in admins collection
+    if (standardizedRole === 'admin') {
+      await setDoc(adminRef, {
+        uid: targetUid,
+        email: targetEmail,
+        displayName: targetName,
+        role: 'admin',
+        grantedAt: nowIso,
+        grantedBy: verifiedUser?.email || callerEmail || 'azeezmusharaf4@gmail.com',
+        updatedAt: nowIso
+      }, { merge: true });
+    } else {
+      await deleteDoc(adminRef).catch(() => {});
     }
 
     return {
@@ -65,12 +137,13 @@ export const handler = async (event: any) => {
       headers,
       body: JSON.stringify({
         success: true,
-        message: `User role updated successfully to ${newRole}`,
+        message: `User role permanently updated to ${standardizedRole}`,
         targetUid,
-        newRole
+        newRole: standardizedRole
       })
     };
   } catch (err: any) {
+    console.error('[Admin Role Netlify] Error updating role:', err);
     return {
       statusCode: 500,
       headers,

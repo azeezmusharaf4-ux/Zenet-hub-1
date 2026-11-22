@@ -5,6 +5,7 @@ import { db } from '../lib/firebase';
 import { WalletTransaction } from '../types';
 import { safeApiFetch, formatPaystackPublicKey } from '../utils/api';
 import { ZenetHeader } from './ZenetHeader';
+import { AnimatedBalance } from './AnimatedBalance';
 import { 
   X, 
   Wallet, 
@@ -23,6 +24,7 @@ interface WalletModalProps {
   onClose: () => void;
   user: User | null;
   walletBalance: number;
+  isWalletLoading?: boolean;
   onAddFunds?: (amount: number, gateway: string, reference?: string, newBalance?: number) => void;
   transactions: WalletTransaction[];
   initialTab?: 'fund' | 'history';
@@ -33,6 +35,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({
   onClose,
   user,
   walletBalance,
+  isWalletLoading = false,
   onAddFunds,
   transactions,
   initialTab = 'fund'
@@ -186,28 +189,6 @@ export const WalletModal: React.FC<WalletModalProps> = ({
                   const credited = Number(verifyData.amount) || amount;
                   const newBalance = typeof verifyData.newBalance === 'number' ? verifyData.newBalance : (walletBalance + credited);
 
-                  // Immediately save the verified amount directly to user's wallet in the database
-                  if (db && user?.uid) {
-                    try {
-                      await Promise.all([
-                        setDoc(doc(db, 'wallets', user.uid), {
-                          userId: user.uid,
-                          userEmail: user.email || '',
-                          walletBalance: newBalance,
-                          balance: newBalance,
-                          updatedAt: new Date().toISOString()
-                        }, { merge: true }),
-                        setDoc(doc(db, 'users', user.uid), {
-                          walletBalance: newBalance,
-                          balance: newBalance,
-                          updatedAt: new Date().toISOString()
-                        }, { merge: true })
-                      ]);
-                    } catch (dbErr) {
-                      console.warn('[WalletModal] Client-side wallet persistence notice:', dbErr);
-                    }
-                  }
-
                   setSuccessMessage(`Success! ₦${credited.toLocaleString()} NGN has been verified and credited to your wallet.`);
                   if (onAddFunds) {
                     onAddFunds(credited, 'paystack', actualRef, newBalance);
@@ -227,6 +208,22 @@ export const WalletModal: React.FC<WalletModalProps> = ({
           };
 
           const onPaystackClose = function () {
+            const refToCheck = pendingRef || refToVerify;
+            if (refToCheck && user?.uid) {
+              // Quick background verification in case bank transfer or USSD was completed
+              safeApiFetch(`/api/paystack/verify/${encodeURIComponent(refToCheck)}?reference=${encodeURIComponent(refToCheck)}&userId=${encodeURIComponent(user.uid)}&isWalletFunding=true`)
+                .then((verifyData) => {
+                  if (verifyData && (verifyData.verified || verifyData.status === 'success' || verifyData.alreadyProcessed)) {
+                    const credited = Number(verifyData.amount) || amount;
+                    const newBalance = typeof verifyData.newBalance === 'number' ? verifyData.newBalance : (walletBalance + credited);
+                    setSuccessMessage(`Success! ₦${credited.toLocaleString()} NGN has been verified and credited to your wallet.`);
+                    if (onAddFunds) {
+                      onAddFunds(credited, 'paystack', refToCheck, newBalance);
+                    }
+                  }
+                })
+                .catch(() => {});
+            }
             setIsProcessing(false);
             setStepMessage('');
           };
@@ -380,7 +377,9 @@ export const WalletModal: React.FC<WalletModalProps> = ({
                 <div>
                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block mb-1">Your Balance</span>
                   <div className="flex items-baseline gap-1.5">
-                    <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">₦{walletBalance.toLocaleString()}</span>
+                    <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                      <AnimatedBalance value={walletBalance} isLoading={isWalletLoading && walletBalance <= 0} />
+                    </span>
                     <span className="text-xs font-semibold text-slate-500">NGN</span>
                   </div>
                 </div>

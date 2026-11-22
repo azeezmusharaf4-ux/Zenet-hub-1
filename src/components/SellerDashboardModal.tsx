@@ -30,8 +30,9 @@ import { db } from '../lib/firebase';
 import { doc, updateDoc, setDoc, getDoc, collection, query, where, onSnapshot } from 'firebase/firestore';
 import { calculateRevenueSplit, syncHistoricalSellerRevenue } from '../lib/revenueSplit';
 import { ZenetHeader } from './ZenetHeader';
+import { PlatformIcon } from './PlatformIcon';
 
-const EditListingModal = React.lazy(() => import('./EditListingModal').then(m => ({ default: m.EditListingModal })));
+import { EditListingModal } from './EditListingModal';
 
 export type SellerDashboardTab = 'overview' | 'inquiries';
 
@@ -331,11 +332,11 @@ export const SellerDashboardModal: React.FC<SellerDashboardModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
       <div 
         id="seller-dashboard-modal"
         data-component="seller-dashboard"
-        className="bg-white border border-slate-200 rounded-2xl sm:rounded-3xl w-full max-w-5xl overflow-hidden shadow-2xl relative my-auto animate-in fade-in zoom-in-95 duration-200 text-slate-800 flex flex-col max-h-[92vh]"
+        className="bg-white border-0 sm:border border-slate-200 rounded-none sm:rounded-3xl w-full max-w-5xl overflow-hidden shadow-2xl relative my-0 sm:my-auto animate-in fade-in zoom-in-95 duration-200 text-slate-800 flex flex-col h-[100dvh] sm:h-auto sm:max-h-[92vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Sticky Global ZENET HUB Header */}
@@ -420,7 +421,7 @@ export const SellerDashboardModal: React.FC<SellerDashboardModalProps> = ({
         </div>
 
         {/* Scrollable Main Content Area */}
-        <div className="p-5 sm:p-6 overflow-y-auto space-y-6 flex-1 text-xs sm:text-sm bg-white">
+        <div className="p-3.5 sm:p-6 overflow-y-auto overflow-x-hidden space-y-5 sm:space-y-6 flex-1 text-xs sm:text-sm bg-white">
 
           {/* ========================================================= */}
           {/* TAB 1: SALES & ANALYTICS OVERVIEW */}
@@ -615,8 +616,8 @@ export const SellerDashboardModal: React.FC<SellerDashboardModalProps> = ({
                     ) : (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {activeListingsList.map((listing) => (
-                          <div key={listing.id} className="bg-white border border-purple-100 p-4 rounded-2xl space-y-2.5 shadow-xs hover:border-purple-300 transition">
-                            <div className="flex items-center justify-between">
+                          <div key={listing.id} className="bg-white border border-purple-100 p-4 rounded-2xl space-y-2.5 shadow-xs hover:border-purple-300 transition min-w-0">
+                            <div className="flex items-center justify-between gap-2">
                               <span className="text-[10px] font-black uppercase text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
                                 {listing.category}
                               </span>
@@ -626,7 +627,17 @@ export const SellerDashboardModal: React.FC<SellerDashboardModalProps> = ({
                               </span>
                             </div>
 
-                            <h5 className="font-bold text-slate-900 text-sm line-clamp-1">{listing.title}</h5>
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              {listing.imageUrl && !listing.imageUrl.includes('unsplash') ? (
+                                <div className="relative w-10 h-10 shrink-0">
+                                  <img src={listing.imageUrl} alt={listing.title} className="w-10 h-10 rounded-xl object-cover border border-purple-100" />
+                                  <PlatformIcon category={listing.category} title={listing.title} size="xs" className="absolute -bottom-1 -right-1 ring-2 ring-white" />
+                                </div>
+                              ) : (
+                                <PlatformIcon category={listing.category} title={listing.title} size="md" className="shrink-0" />
+                              )}
+                              <h5 className="font-bold text-slate-900 text-sm line-clamp-1 min-w-0 flex-1">{listing.title}</h5>
+                            </div>
                             <div className="flex items-center justify-between text-xs pt-2 border-t border-purple-50">
                               <div className="flex items-center gap-2">
                                 <span className="font-black text-purple-600 font-mono">₦{Number(listing.price).toLocaleString()}</span>
@@ -684,8 +695,8 @@ export const SellerDashboardModal: React.FC<SellerDashboardModalProps> = ({
                     ) : (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {pendingListingsList.map((listing) => (
-                          <div key={listing.id} className="bg-white border border-amber-200 p-4 rounded-2xl space-y-2.5 shadow-xs">
-                            <div className="flex items-center justify-between">
+                          <div key={listing.id} className="bg-white border border-amber-200 p-4 rounded-2xl space-y-2.5 shadow-xs min-w-0">
+                            <div className="flex items-center justify-between gap-2">
                               <span className="text-[10px] font-black uppercase text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
                                 {listing.category}
                               </span>
@@ -695,7 +706,17 @@ export const SellerDashboardModal: React.FC<SellerDashboardModalProps> = ({
                               </span>
                             </div>
 
-                            <h5 className="font-bold text-slate-900 text-sm line-clamp-1">{listing.title}</h5>
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              {listing.imageUrl && !listing.imageUrl.includes('unsplash') ? (
+                                <div className="relative w-10 h-10 shrink-0">
+                                  <img src={listing.imageUrl} alt={listing.title} className="w-10 h-10 rounded-xl object-cover border border-amber-200" />
+                                  <PlatformIcon category={listing.category} title={listing.title} size="xs" className="absolute -bottom-1 -right-1 ring-2 ring-white" />
+                                </div>
+                              ) : (
+                                <PlatformIcon category={listing.category} title={listing.title} size="md" className="shrink-0" />
+                              )}
+                              <h5 className="font-bold text-slate-900 text-sm line-clamp-1 min-w-0 flex-1">{listing.title}</h5>
+                            </div>
                             <p className="text-[11px] text-amber-700 bg-amber-50/70 p-2 rounded-xl border border-amber-200">
                               ⏳ Submitted for Owner review. Will become active once approved.
                             </p>
@@ -819,8 +840,8 @@ export const SellerDashboardModal: React.FC<SellerDashboardModalProps> = ({
                     ) : (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {soldListingsList.map((listing) => (
-                          <div key={listing.id} className="bg-white border border-purple-100 p-4 rounded-2xl space-y-2.5 shadow-xs hover:border-purple-300 transition">
-                            <div className="flex items-center justify-between">
+                          <div key={listing.id} className="bg-white border border-purple-100 p-4 rounded-2xl space-y-2.5 shadow-xs hover:border-purple-300 transition min-w-0">
+                            <div className="flex items-center justify-between gap-2">
                               <span className="text-[10px] font-black uppercase text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200">
                                 {listing.category}
                               </span>
@@ -829,7 +850,17 @@ export const SellerDashboardModal: React.FC<SellerDashboardModalProps> = ({
                               </span>
                             </div>
 
-                            <h5 className="font-bold text-slate-900 text-sm line-clamp-1">{listing.title}</h5>
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              {listing.imageUrl && !listing.imageUrl.includes('unsplash') ? (
+                                <div className="relative w-10 h-10 shrink-0">
+                                  <img src={listing.imageUrl} alt={listing.title} className="w-10 h-10 rounded-xl object-cover border border-purple-100" />
+                                  <PlatformIcon category={listing.category} title={listing.title} size="xs" className="absolute -bottom-1 -right-1 ring-2 ring-white" />
+                                </div>
+                              ) : (
+                                <PlatformIcon category={listing.category} title={listing.title} size="md" className="shrink-0" />
+                              )}
+                              <h5 className="font-bold text-slate-900 text-sm line-clamp-1 min-w-0 flex-1">{listing.title}</h5>
+                            </div>
                             <div className="flex items-center justify-between text-xs pt-2 border-t border-purple-50">
                               <div className="flex items-center gap-2">
                                 <span className="font-black text-purple-600 font-mono">₦{Number(listing.price).toLocaleString()}</span>

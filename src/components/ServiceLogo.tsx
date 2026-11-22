@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { TikTokOfficialLogo } from './PlatformIcon';
 import {
   Gamepad2,
   Car,
@@ -499,10 +500,8 @@ export const KNOWN_VECTOR_LOGOS: Record<string, React.ReactNode> = {
 
   // TikTok
   'tiktok': (
-    <div className="w-full h-full bg-black rounded-md flex items-center justify-center p-0.5">
-      <svg viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5 text-white">
-        <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.29 0 .56.04.83.12V9.3a6.33 6.33 0 0 0-1-.08 6.26 6.26 0 1 0 6.26 6.26V9.05a8.21 8.21 0 0 0 5.02 1.74V7.33a4.84 4.84 0 0 1-1-.64z" />
-      </svg>
+    <div className="w-full h-full bg-black rounded-md flex items-center justify-center p-0.5 shadow-2xs">
+      <TikTokOfficialLogo className="w-3.5 h-3.5" />
     </div>
   ),
 
@@ -689,15 +688,15 @@ export const getCategoryFallbackIcon = (category?: string, size = 'sm') => {
   }
   if (c.includes('streaming') || c.includes('video') || c.includes('music')) {
     return (
-      <div className="w-full h-full bg-rose-50 border border-rose-200/80 rounded-md flex items-center justify-center text-rose-600">
-        <Play className={`${iconClass} fill-rose-600`} />
+      <div className="w-full h-full bg-[#EDE9FE] border border-[#DDD6FE] rounded-md flex items-center justify-center text-[#5B4DF5]">
+        <Play className={`${iconClass} fill-[#5B4DF5]`} />
       </div>
     );
   }
   if (c.includes('dating')) {
     return (
-      <div className="w-full h-full bg-pink-50 border border-pink-200/80 rounded-md flex items-center justify-center text-pink-600">
-        <Heart className={`${iconClass} fill-pink-600`} />
+      <div className="w-full h-full bg-[#EDE9FE] border border-[#DDD6FE] rounded-md flex items-center justify-center text-[#5B4DF5]">
+        <Heart className={`${iconClass} fill-[#5B4DF5]`} />
       </div>
     );
   }

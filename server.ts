@@ -9,6 +9,24 @@ import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
+
+const __filename = (() => {
+  try {
+    if (typeof import.meta !== 'undefined' && import.meta?.url) {
+      return fileURLToPath(import.meta.url);
+    }
+  } catch {}
+  return '';
+})();
+
+const __dirname = (() => {
+  try {
+    if (typeof import.meta !== 'undefined' && import.meta?.url) {
+      return path.dirname(fileURLToPath(import.meta.url));
+    }
+  } catch {}
+  return process.cwd();
+})();
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
 import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, runTransaction } from 'firebase/firestore';
@@ -1004,7 +1022,7 @@ const fulfillLogOrderAndDeliver = async ({
       const liveListingData = liveListingSnap.data();
 
       // Check stock
-      const hasInvArr = Array.isArray(liveListingData.inventory);
+      const hasInvArr = Array.isArray(liveListingData.inventory) && liveListingData.inventory.length > 0;
       const availableCount = hasInvArr ? liveListingData.inventory.filter((acc: any) => (acc.status || '').toLowerCase() !== 'sold').length : undefined;
       const explicitStock = liveListingData.stockCount !== undefined ? liveListingData.stockCount : (liveListingData.stock !== undefined ? liveListingData.stock : 1);
       const isSold = liveListingData.status === 'sold' || (availableCount !== undefined ? availableCount <= 0 : explicitStock <= 0);
@@ -1912,7 +1930,7 @@ app.post('/api/wallet/purchase', async (req, res) => {
       const price = Number(listingData.price);
 
       // Check if listing is sold out or out of stock
-      const hasInvArr = Array.isArray(listingData.inventory);
+      const hasInvArr = Array.isArray(listingData.inventory) && listingData.inventory.length > 0;
       const availableCount = hasInvArr ? listingData.inventory.filter((acc: any) => (acc.status || '').toLowerCase() !== 'sold').length : undefined;
       const explicitStock = listingData.stockCount !== undefined ? listingData.stockCount : (listingData.stock !== undefined ? listingData.stock : 1);
       const isActuallySold = listingData.status === 'sold' || (availableCount !== undefined ? availableCount <= 0 : explicitStock <= 0);
@@ -3688,7 +3706,7 @@ app.post('/api/notifications/auth-event', async (req, res) => {
       delivery: deliveryResult
     });
   } catch (err: any) {
-    console.error('[AuthEvent Notification Error]:', err);
+    console.warn('[AuthEvent Notification Notice]:', err?.message || err);
     return res.status(500).json({ success: false, error: err?.message || 'Failed to dispatch email notification' });
   }
 });
@@ -3887,7 +3905,7 @@ app.post('/api/email/test-send', async (req, res) => {
 });
 
 // Secure Admin/Role Management API (Owner Authority with Permanent Database Persistence)
-app.post('/api/admin/manage-role', async (req, res) => {
+app.all(['/api/admin/manage-role', '/.netlify/functions/admin-manage-role'], async (req, res) => {
   try {
     const authHeader = req.headers.authorization;
     let verifiedUser = await getVerifiedAuthUser(authHeader);
@@ -3952,6 +3970,7 @@ app.post('/api/admin/manage-role', async (req, res) => {
       if (standardizedRole !== 'admin') {
         if (
           targetUid === '4Ro7kMiKr5bFZFHpMGT5OOzqv5N2' ||
+          targetUid === 'LAn8Lec9ccT6rGEiDdylF8FfPZZ2' ||
           isAuthorizedOwnerEmail(targetUserEmail) ||
           targetUserEmail.toLowerCase() === 'azeezmusharaf4@gmail.com'
         ) {
@@ -3971,7 +3990,7 @@ app.post('/api/admin/manage-role', async (req, res) => {
         console.warn('[Manage Role API] users setDoc warning, attempting REST API fallback:', writeErr?.message || writeErr);
         if (serverAuth?.currentUser) {
           const sToken = await serverAuth.currentUser.getIdToken(true);
-          await restPatchFirestoreDoc('users', targetUid, {
+          await restCreateFirestoreDoc('users', targetUid, {
             role: standardizedRole,
             roleUpdatedAt: nowIso,
             roleUpdatedBy: verifiedUser?.email || callerEmail || 'owner',
@@ -4031,7 +4050,7 @@ app.post('/api/admin/manage-role', async (req, res) => {
 });
 
 // Verified list of Administrators
-app.get('/api/admin/admins-list', async (req, res) => {
+app.all(['/api/admin/admins-list', '/.netlify/functions/admin-admins-list'], async (req, res) => {
   try {
     await ensureServerAuthenticated();
     const adminDocs: any[] = [];
@@ -4085,7 +4104,7 @@ app.post('/api/stock/approve', async (req, res) => {
     const finalPrice = approvedPrice !== undefined && !isNaN(Number(approvedPrice)) 
       ? Number(approvedPrice) 
       : Number(listingData.price || 0);
-    const quantity = Number(listingData.stockCount || listingData.stock || (Array.isArray(listingData.inventory) ? listingData.inventory.length : 1));
+    const quantity = Number(listingData.stockCount || listingData.stock || (Array.isArray(listingData.inventory) && listingData.inventory.length > 0 ? listingData.inventory.length : 1));
 
     // A. Update listing status to Approved and Active
     await setDoc(listingRef, {
@@ -4181,7 +4200,7 @@ app.post('/api/stock/reject', async (req, res) => {
 
     const listingData = listingSnap.data();
     const nowIso = new Date().toISOString();
-    const quantity = Number(listingData.stockCount || listingData.stock || (Array.isArray(listingData.inventory) ? listingData.inventory.length : 1));
+    const quantity = Number(listingData.stockCount || listingData.stock || (Array.isArray(listingData.inventory) && listingData.inventory.length > 0 ? listingData.inventory.length : 1));
 
     // A. Update listing: do NOT activate stock, store rejection reason
     await setDoc(listingRef, {

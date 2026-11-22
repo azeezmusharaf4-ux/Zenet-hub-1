@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { User } from 'firebase/auth';
 import { AccountListing, UserProfile } from '../types';
 import { safeApiFetch, formatPaystackPublicKey } from '../utils/api';
+import { AnimatedBalance } from './AnimatedBalance';
 import { 
   X, 
   CreditCard, 
@@ -38,6 +39,7 @@ interface PaymentModalProps {
   }) => Promise<void>;
   onOpenAuth: () => void;
   walletBalance?: number;
+  isWalletLoading?: boolean;
   onOpenWallet?: () => void;
 }
 
@@ -49,6 +51,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   onPaymentSuccess,
   onOpenAuth,
   walletBalance = 0,
+  isWalletLoading = false,
   onOpenWallet
 }) => {
   if (!listing) return null;
@@ -436,7 +439,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                 </div>
                 <div className="flex items-baseline gap-2">
                   <span className="text-2xl sm:text-3xl font-black text-[#0F172A] font-mono tracking-tight">
-                    ₦{walletBalance.toLocaleString()}
+                    <AnimatedBalance value={walletBalance} isLoading={isWalletLoading && walletBalance <= 0} />
                   </span>
                   <span className="text-xs text-[#64748B]">NGN Available</span>
                 </div>
@@ -525,7 +528,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                     <div>
                       <h4 className="font-extrabold text-[#0F172A] text-sm">ZENET Wallet Balance</h4>
                       <span className="text-[10px] text-[#5B4DF5] font-bold block">
-                        Available: ₦{walletBalance.toLocaleString()} NGN
+                        Available: <AnimatedBalance value={walletBalance} isLoading={isWalletLoading && walletBalance <= 0} /> NGN
                       </span>
                     </div>
                   </div>
@@ -563,7 +566,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                   <div className="bg-white p-3.5 rounded-xl border border-[#EBE7F7] space-y-2 text-xs">
                     <div className="flex items-center justify-between border-b border-[#EBE7F7] pb-2">
                       <span className="text-[#64748B]">Current Wallet Balance:</span>
-                      <span className="font-mono font-extrabold text-[#0F172A]">₦{walletBalance.toLocaleString()} NGN</span>
+                      <span className="font-mono font-extrabold text-[#0F172A]">
+                        <AnimatedBalance value={walletBalance} isLoading={isWalletLoading && walletBalance <= 0} /> NGN
+                      </span>
                     </div>
                     <div className="flex items-center justify-between border-b border-[#EBE7F7] py-1">
                       <span className="text-[#64748B]">Account Price:</span>
@@ -727,7 +732,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                         <span className="font-bold text-[#0F172A]">Pay with USSD</span>
                       </div>
                       <div className="bg-[#F8F7FD] border border-[#EBE7F7] p-2.5 rounded-lg flex items-center gap-2 sm:col-span-2">
-                        <span className="w-5 h-5 rounded-full bg-pink-100 text-pink-700 font-black text-[10px] flex items-center justify-center shrink-0">5</span>
+                        <span className="w-5 h-5 rounded-full bg-[#EDE9FE] text-[#5B4DF5] font-black text-[10px] flex items-center justify-center shrink-0">5</span>
                         <span className="font-bold text-[#0F172A]">Pay with Card</span>
                       </div>
                     </div>

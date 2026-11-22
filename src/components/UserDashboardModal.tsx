@@ -45,7 +45,7 @@ import {
 } from 'lucide-react';
 import { db, sanitizeFirestorePayload } from '../lib/firebase';
 import { doc, updateDoc, collection, query, where, onSnapshot } from 'firebase/firestore';
-const AdminWalletsView = React.lazy(() => import('./AdminWalletsView').then(m => ({ default: m.AdminWalletsView })));
+import { AdminWalletsView } from './AdminWalletsView';
 import { generateUserReferralCode } from './ReferralsView';
 import { HistoryView } from './HistoryView';
 import { ActiveAppView } from '../types';
@@ -173,7 +173,7 @@ export const UserDashboardModal: React.FC<UserDashboardModalProps> = ({
           </button>
 
           {/* Logo/Icon */}
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-purple-600 via-pink-600 to-indigo-600 p-0.5 shadow-lg shadow-purple-600/30 flex items-center justify-center mt-4">
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-[#5B4DF5] via-[#7C3AED] to-indigo-600 p-0.5 shadow-lg shadow-purple-600/30 flex items-center justify-center mt-4">
             <Store className="w-8 h-8 text-white" />
           </div>
 
@@ -198,7 +198,7 @@ export const UserDashboardModal: React.FC<UserDashboardModalProps> = ({
                   }, 100);
                 }
               }}
-              className="w-full bg-gradient-to-r from-purple-600 via-pink-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-black py-3.5 px-4 rounded-2xl shadow-lg hover:shadow-purple-600/20 active:scale-[0.98] transition cursor-pointer"
+              className="w-full bg-gradient-to-r from-[#5B4DF5] via-[#7C3AED] to-indigo-600 hover:from-[#4839EB] hover:to-indigo-500 text-white text-xs font-black py-3.5 px-4 rounded-2xl shadow-lg hover:shadow-purple-600/20 active:scale-[0.98] transition cursor-pointer"
             >
               LOG IN / REGISTER
             </button>

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { AccountListing, SellerReview, UserProfile } from '../types';
 import { calculateSellerTrustScore } from '../utils/trustScore';
 import { isPublicActiveListing } from '../utils/listingVisibility';
+import { PlatformIcon } from './PlatformIcon';
 import {
   X,
   Star,
@@ -203,11 +204,23 @@ export const SellerProfileModal: React.FC<SellerProfileModalProps> = ({
                       }}
                       className="bg-slate-950 hover:bg-slate-800/80 p-3 rounded-xl border border-slate-800 hover:border-cyan-500/40 transition cursor-pointer flex items-center gap-3 group"
                     >
-                      <img
-                        src={item.imageUrl || 'https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?auto=format&fit=crop&w=800&q=80'}
-                        alt={item.title}
-                        className="w-16 h-16 rounded-lg object-cover bg-slate-900 shrink-0"
-                      />
+                      {item.imageUrl && !item.imageUrl.includes('unsplash') ? (
+                        <div className="relative w-16 h-16 shrink-0">
+                          <img
+                            src={item.imageUrl}
+                            alt={item.title}
+                            className="w-16 h-16 rounded-lg object-cover bg-slate-900"
+                          />
+                          <PlatformIcon
+                            category={item.category}
+                            title={item.title}
+                            size="xs"
+                            className="absolute -bottom-1 -right-1 ring-2 ring-slate-950"
+                          />
+                        </div>
+                      ) : (
+                        <PlatformIcon category={item.category} title={item.title} size="xl" className="shrink-0" />
+                      )}
                       <div className="overflow-hidden flex-1">
                         <span className="text-[10px] font-bold text-cyan-400 uppercase">{item.category}</span>
                         <h4 className="text-xs sm:text-sm font-bold text-white line-clamp-1 group-hover:text-cyan-400 transition">

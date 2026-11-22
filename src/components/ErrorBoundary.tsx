@@ -33,6 +33,24 @@ export class ErrorBoundary extends Component<Props, State> {
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     // Log error safely without crashing the console
     console.warn('[ZENET ErrorBoundary caught]', error?.message || error, errorInfo?.componentStack || '');
+    
+    // Auto-recover from stale dynamic module script or chunk load failures
+    const errMsg = (error?.message || '').toLowerCase();
+    const isModuleError = errMsg.includes('module script failed') ||
+                          errMsg.includes('dynamically imported module') ||
+                          errMsg.includes('chunkloaderror') ||
+                          errMsg.includes('failed to fetch');
+    if (isModuleError && typeof window !== 'undefined') {
+      try {
+        const lastReload = sessionStorage.getItem('zenet_chunk_recovery');
+        const now = Date.now();
+        if (!lastReload || now - parseInt(lastReload, 10) > 15000) {
+          sessionStorage.setItem('zenet_chunk_recovery', String(now));
+          window.location.reload();
+          return;
+        }
+      } catch {}
+    }
   }
 
   handleReset = () => {

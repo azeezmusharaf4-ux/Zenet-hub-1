@@ -26,6 +26,7 @@ import { db, getSafeIdToken } from '../lib/firebase';
 import { safeApiFetch } from '../utils/api';
 import { UserProfile, WithdrawalRequest } from '../types';
 import { isAuthorizedOwner } from '../lib/authorizedOwners';
+import { AnimatedBalance } from './AnimatedBalance';
 
 interface WithdrawModalProps {
   isOpen: boolean;
@@ -33,6 +34,7 @@ interface WithdrawModalProps {
   user: User | null;
   userProfile: UserProfile | null;
   walletBalance: number;
+  isWalletLoading?: boolean;
   onBalanceChange: (newBalance: number) => void;
 }
 
@@ -73,6 +75,7 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
   user,
   userProfile,
   walletBalance,
+  isWalletLoading = false,
   onBalanceChange
 }) => {
   const isOwnerOrAdmin = isAuthorizedOwner(user, userProfile) || userProfile?.role === 'admin' || userProfile?.role === 'owner';
@@ -652,7 +655,7 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
                     </div>
                     <div className="flex items-baseline gap-1.5">
                       <span className="text-xl sm:text-2xl font-black tracking-tight text-[#0F172A]">
-                        ₦{walletBalance.toLocaleString()}
+                        <AnimatedBalance value={walletBalance} isLoading={isWalletLoading && walletBalance <= 0} />
                       </span>
                       <span className="text-[11px] font-bold text-[#64748B]">NGN</span>
                     </div>
