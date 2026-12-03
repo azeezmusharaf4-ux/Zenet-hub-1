@@ -1,4 +1,4 @@
-import { getDb, ensureServerAuthenticated, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, runTransaction } from './_firebase';
+import { getDb, ensureServerAuthenticated, parseAndVerifyToken, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, runTransaction } from './_firebase';
 import { sendWalletDepositSuccessEmail, sendProductPurchaseSuccessEmail, sendReferralRewardEmail } from '../../src/server/emailService';
 import { processReferralRewardOnDeposit, QUALIFYING_DEPOSIT_THRESHOLD } from '../../src/server/referralService';
 
@@ -40,7 +40,8 @@ export const handler = async (event: any) => {
         reference = u.searchParams.get('reference') || u.searchParams.get('trxref') || '';
       } catch {}
     }
-    const queryUserId = event.queryStringParameters?.userId || '';
+    const authHeader = event.headers?.authorization || event.headers?.Authorization;
+    const verifiedCaller = await parseAndVerifyToken(authHeader);
     const queryListingId = event.queryStringParameters?.listingId || '';
     const queryOrderId = event.queryStringParameters?.orderId || '';
 
@@ -75,13 +76,25 @@ export const handler = async (event: any) => {
 
     if (paystackData.status && paystackData.data && paystackData.data.status === 'success') {
       const pstData = paystackData.data;
-      const paidAmountKobo = pstData.amount;
+      const paidCurrency = String(pstData.currency || 'NGN').toUpperCase();
+      const paidAmountKobo = Number(pstData.amount || 0);
+      if (paidCurrency !== 'NGN' || isNaN(paidAmountKobo) || paidAmountKobo <= 0) {
+        return {
+          statusCode: 400,
+          headers,
+          body: JSON.stringify({
+            verified: false,
+            status: 'invalid_payment',
+            error: `Invalid currency (${paidCurrency}) or payment amount.`
+          })
+        };
+      }
       const amountNaira = paidAmountKobo / 100;
       const metadata = pstData.metadata || {};
       const customerEmail = (pstData.customer?.email || '').trim().toLowerCase();
       const customerCode = pstData.customer?.customer_code;
 
-      let targetUid: string | null = metadata.userId || queryUserId || null;
+      let targetUid: string | null = metadata.userId || verifiedCaller?.uid || null;
       if (!targetUid && Array.isArray(metadata.custom_fields)) {
         const uField = metadata.custom_fields.find((f: any) => f.variable_name === 'user_id' || f.variable_name === 'userId');
         if (uField && uField.value) {
@@ -176,8 +189,15 @@ export const handler = async (event: any) => {
             const listingDocRef = doc(db, 'listings', targetListingId);
 
             let createdPurchaseRecord: any = null;
+            let alreadyProcessedTx = false;
 
             await runTransaction(db, async (t) => {
+              const liveTxSnap = await t.get(txDocRef);
+              if (liveTxSnap.exists()) {
+                alreadyProcessedTx = true;
+                return;
+              }
+
               const uDocRef = doc(db, 'users', String(targetUid));
               const uDocSnap = await t.get(uDocRef);
               const uData = uDocSnap.exists() ? uDocSnap.data() : {};
@@ -187,6 +207,10 @@ export const handler = async (event: any) => {
                 throw new Error('Listing does not exist');
               }
               const liveListingData = liveListingSnap.data();
+              const listingPrice = Number(liveListingData.price || 0);
+              if (listingPrice > 0 && amountNaira < listingPrice) {
+                throw new Error(`Payment amount (₦${amountNaira}) is below listing price (₦${listingPrice}).`);
+              }
 
               let secureDetails: any = null;
               let remainingStock = 0;
@@ -317,6 +341,22 @@ export const handler = async (event: any) => {
               }
             });
 
+            if (alreadyProcessedTx) {
+              return {
+                statusCode: 200,
+                headers,
+                body: JSON.stringify({
+                  verified: true,
+                  alreadyProcessed: true,
+                  status: 'success',
+                  reference: pstData.reference || reference,
+                  amount: amountNaira,
+                  currency: paidCurrency,
+                  gateway: 'paystack'
+                })
+              };
+            }
+
             // Dispatch real email confirmation directly to user's registered Gmail
             if (createdPurchaseRecord?.buyerEmail) {
               await sendProductPurchaseSuccessEmail({
@@ -356,12 +396,26 @@ export const handler = async (event: any) => {
             const uDocRef = doc(db, 'users', String(targetUid));
             const walletDocRef = doc(db, 'wallets', String(targetUid));
             let newBalance = amountNaira;
+            let previousBalForEmail = 0;
+            let alreadyCreditedInTx = false;
 
             await runTransaction(db, async (transaction) => {
+              const liveTxSnap = await transaction.get(txDocRef);
+              if (liveTxSnap.exists()) {
+                alreadyCreditedInTx = true;
+                const ex = liveTxSnap.data();
+                newBalance = Number(ex.newBalance ?? 0);
+                return;
+              }
+
               const uDocSnap = await transaction.get(uDocRef);
+              const wDocSnap = await transaction.get(walletDocRef);
               const uData = uDocSnap.exists() ? uDocSnap.data() : {};
-              const rawBal = uData.walletBalance !== undefined ? uData.walletBalance : uData.balance;
-              const currentBal = typeof rawBal === 'number' ? rawBal : (rawBal ? Number(rawBal) : 0);
+              const wData = wDocSnap.exists() ? wDocSnap.data() : {};
+              const uBal = Number(uData.walletBalance ?? uData.balance ?? 0);
+              const wBal = Number(wData.walletBalance ?? wData.balance ?? 0);
+              const currentBal = Math.max(isNaN(uBal) ? 0 : uBal, isNaN(wBal) ? 0 : wBal);
+              previousBalForEmail = currentBal;
               newBalance = currentBal + amountNaira;
 
               if (uDocSnap.exists()) {
@@ -410,6 +464,23 @@ export const handler = async (event: any) => {
                 createdAt: new Date().toISOString()
               });
             });
+
+            if (alreadyCreditedInTx) {
+              return {
+                statusCode: 200,
+                headers,
+                body: JSON.stringify({
+                  verified: true,
+                  alreadyProcessed: true,
+                  status: 'success',
+                  reference: pstData.reference,
+                  amount: amountNaira,
+                  newBalance,
+                  currency: paidCurrency,
+                  gateway: 'paystack'
+                })
+              };
+            }
 
             finalVerifiedBalance = newBalance;
             console.log(`[Netlify Paystack Verify] Credited ₦${amountNaira} to User ${targetUid}. New Bal: ₦${newBalance}`);

@@ -1,4 +1,4 @@
-import { getDb, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, runTransaction } from './_firebase';
+import { getDb, ensureServerAuthenticated, parseAndVerifyToken, isAuthorizedOwnerEmail, isAuthorizedOwnerUid, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, runTransaction } from './_firebase';
 import { BASE_SOCIAL_SERVICES } from './_social_services';
 
 // Helper to resolve SMM API Key (Voiker Boosting Provider)
@@ -208,6 +208,21 @@ export const handler = async (event: any) => {
 
     console.log(`[Netlify SocialBoost] Action: ${action}, Method: ${event.httpMethod}`);
 
+    const authHeader = event.headers?.authorization || event.headers?.Authorization;
+    const verifiedUser = await parseAndVerifyToken(authHeader);
+    let isOwner = Boolean(verifiedUser && (isAuthorizedOwnerEmail(verifiedUser.email) || isAuthorizedOwnerUid(verifiedUser.uid)));
+    if (!isOwner && verifiedUser && db) {
+      try {
+        const uSnap = await getDoc(doc(db, 'users', verifiedUser.uid));
+        if (uSnap.exists()) {
+          const uD = uSnap.data();
+          if (isAuthorizedOwnerEmail(uD.email) || isAuthorizedOwnerUid(uD.uid) || uD.role === 'owner' || uD.role === 'admin') {
+            isOwner = true;
+          }
+        }
+      } catch {}
+    }
+
     // Helper: Load Pricing Settings from Firestore
     const getPricingSettings = async () => {
       if (!db) return DEFAULT_PRICING;
@@ -241,8 +256,6 @@ export const handler = async (event: any) => {
 
     // 1. GET /services - Retrieve all active, priced services
     if (action === 'services') {
-      const callerEmail = (queryParams.callerEmail || body.callerEmail || event.headers?.['x-caller-email'] || event.headers?.['x-admin-email'] || '').toLowerCase().trim();
-      const isOwner = callerEmail === 'azeezmusharaf4@gmail.com';
       const pricing = await getPricingSettings();
       let serviceList: any[] = [];
       let lastSyncedAt: string | null = null;
@@ -404,8 +417,7 @@ export const handler = async (event: any) => {
     // 2. GET /pricing-settings or POST /pricing-settings
     if (action === 'pricing-settings') {
       if (event.httpMethod === 'POST') {
-        const callerEmail = (body.callerEmail || queryParams.callerEmail || event.headers?.['x-caller-email'] || '').toLowerCase().trim();
-        if (callerEmail !== 'azeezmusharaf4@gmail.com') {
+        if (!isOwner) {
           return {
             statusCode: 403,
             headers,
@@ -417,6 +429,7 @@ export const handler = async (event: any) => {
           return { statusCode: 500, headers, body: JSON.stringify({ success: false, error: 'Database unavailable' }) };
         }
 
+        await ensureServerAuthenticated();
         const pRef = doc(db, 'system_settings', 'social_boost_pricing');
         const updatedSettings = {
           markupPercentage: Number(body.markupPercentage ?? 35),
@@ -450,6 +463,9 @@ export const handler = async (event: any) => {
 
     // 3. POST /sync-provider or GET /provider-services
     if (action === 'sync-provider' || action === 'provider-services') {
+      if (!isOwner) {
+        return { statusCode: 403, headers, body: JSON.stringify({ success: false, error: 'Forbidden: Owner access required.' }) };
+      }
       if (!apiKey) {
         return {
           statusCode: 200,
@@ -556,17 +572,20 @@ export const handler = async (event: any) => {
 
     // 4. POST /order - Place an SMM Order
     if (action === 'order') {
-      const userId = (body.userId || queryParams.userId || '').toString().trim();
+      if (!verifiedUser) {
+        return { statusCode: 401, headers, body: JSON.stringify({ success: false, error: 'Unauthorized: Please sign in.' }) };
+      }
+      const userId = verifiedUser.uid;
       const serviceId = (body.serviceId || body.service || '').toString().trim();
       const link = (body.link || body.target || body.targetUrl || '').toString().trim();
       const quantity = body.quantity;
       const customComments = body.customComments || body.comments;
 
-      if (!userId || !serviceId || !link || !quantity) {
+      if (!serviceId || !link || !quantity) {
         return {
           statusCode: 400,
           headers,
-          body: JSON.stringify({ success: false, error: 'Missing required parameters: userId, serviceId, link, quantity' })
+          body: JSON.stringify({ success: false, error: 'Missing required parameters: serviceId, link, quantity' })
         };
       }
 
@@ -622,15 +641,21 @@ export const handler = async (event: any) => {
       let updatedBalance = 0;
       let userEmail = '';
 
+      await ensureServerAuthenticated();
       // Atomic balance verification & deduction
       const userDocRef = doc(db, 'users', userId);
+      const walletDocRef = doc(db, 'wallets', userId);
       await runTransaction(db, async (transaction) => {
         const uSnap = await transaction.get(userDocRef);
+        const wSnap = await transaction.get(walletDocRef);
         if (!uSnap.exists()) {
           throw new Error('User profile not found.');
         }
         const uData = uSnap.data();
-        const curBal = Number(uData.walletBalance || 0);
+        const wData = wSnap.exists() ? wSnap.data() : {};
+        const uBal = Number(uData.walletBalance ?? uData.balance ?? 0);
+        const wBal = Number(wData.walletBalance ?? wData.balance ?? 0);
+        const curBal = Math.max(isNaN(uBal) ? 0 : uBal, isNaN(wBal) ? 0 : wBal);
         userEmail = (uData.email || '').toLowerCase().trim();
 
         if (curBal < totalChargeNaira) {
@@ -639,12 +664,21 @@ export const handler = async (event: any) => {
 
         updatedBalance = curBal - totalChargeNaira;
         const curTotalPurchases = Number(uData.totalPurchasesAmount || 0) + totalChargeNaira;
+        const nowIso = new Date().toISOString();
 
         transaction.update(userDocRef, {
           walletBalance: updatedBalance,
+          balance: updatedBalance,
           totalPurchasesAmount: curTotalPurchases,
-          updatedAt: new Date().toISOString()
+          updatedAt: nowIso
         });
+        transaction.set(walletDocRef, {
+          userId,
+          userEmail,
+          walletBalance: updatedBalance,
+          balance: updatedBalance,
+          updatedAt: nowIso
+        }, { merge: true });
 
         const txDocRef = doc(db, 'wallet_transactions', orderRefId);
         transaction.set(txDocRef, {
@@ -740,16 +774,20 @@ export const handler = async (event: any) => {
 
     // 5. GET /orders - Retrieve User's Social Boost Orders
     if (action === 'orders') {
-      const targetUid = queryParams.userId || body.userId;
-      if (!targetUid) {
-        return { statusCode: 400, headers, body: JSON.stringify({ success: false, error: 'User ID required' }) };
+      if (!verifiedUser) {
+        return { statusCode: 401, headers, body: JSON.stringify({ success: false, error: 'Authentication required' }) };
       }
+      const targetUid = isOwner && (queryParams.userId || body.userId)
+        ? (queryParams.userId || body.userId)
+        : verifiedUser.uid;
 
       if (!db) {
         return { statusCode: 200, headers, body: JSON.stringify({ success: true, orders: [] }) };
       }
 
-      const ordersQ = query(collection(db, 'social_boost_orders'), where('userId', '==', targetUid));
+      const ordersQ = isOwner && queryParams.all === 'true'
+        ? query(collection(db, 'social_boost_orders'))
+        : query(collection(db, 'social_boost_orders'), where('userId', '==', targetUid));
       const ordersSnap = await getDocs(ordersQ);
       const orders = ordersSnap.docs.map(d => d.data());
 
@@ -762,6 +800,9 @@ export const handler = async (event: any) => {
 
     // 6. GET /status - Check Order Status
     if (action === 'status') {
+      if (!verifiedUser) {
+        return { statusCode: 401, headers, body: JSON.stringify({ success: false, error: 'Authentication required' }) };
+      }
       const idToCheck = orderIdParam || queryParams.orderId || queryParams.id;
       if (!idToCheck) {
         return { statusCode: 400, headers, body: JSON.stringify({ success: false, error: 'Order ID is required' }) };
@@ -775,6 +816,9 @@ export const handler = async (event: any) => {
       const oSnap = await getDoc(oRef);
       if (oSnap.exists()) {
         const oData = oSnap.data();
+        if (!isOwner && oData.userId !== verifiedUser.uid) {
+          return { statusCode: 403, headers, body: JSON.stringify({ success: false, error: 'Forbidden' }) };
+        }
         return {
           statusCode: 200,
           headers,
@@ -791,6 +835,9 @@ export const handler = async (event: any) => {
 
     // 7. GET /admin-stats - Owner Analytics
     if (action === 'admin-stats') {
+      if (!isOwner) {
+        return { statusCode: 403, headers, body: JSON.stringify({ success: false, error: 'Forbidden: Owner permission required.' }) };
+      }
       if (!db) {
         return { statusCode: 200, headers, body: JSON.stringify({ success: true, stats: { totalOrders: 0, totalRevenue: 0 } }) };
       }
@@ -817,6 +864,9 @@ export const handler = async (event: any) => {
 
     // 8. GET /test-connection
     if (action === 'test-connection') {
+      if (!isOwner) {
+        return { statusCode: 403, headers, body: JSON.stringify({ success: false, error: 'Forbidden: Owner permission required.' }) };
+      }
       return {
         statusCode: 200,
         headers,

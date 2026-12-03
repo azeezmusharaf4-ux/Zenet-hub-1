@@ -29,20 +29,42 @@ export const handler = async (event: any) => {
       ? Buffer.from(event.body || '', 'base64').toString('utf8')
       : (typeof event.body === 'string' ? event.body : JSON.stringify(event.body || {}));
 
-    // Verify HMAC SHA-512 signature if secret key is present
-    if (paystackSecretKey && signature) {
-      const hash = crypto.createHmac('sha512', paystackSecretKey)
-        .update(rawPayload)
-        .digest('hex');
+    // Fail closed if secret key or webhook signature is missing
+    if (!paystackSecretKey || !paystackSecretKey.startsWith('sk_')) {
+      console.error('[Netlify Paystack Webhook] Rejected: PAYSTACK_SECRET_KEY not configured.');
+      return {
+        statusCode: 500,
+        headers,
+        body: JSON.stringify({ error: 'Paystack webhook verification is not configured on server.' })
+      };
+    }
 
-      if (hash.toLowerCase() !== signature.toLowerCase()) {
-        console.warn('[Netlify Paystack Webhook] Invalid Paystack signature received.');
-        return {
-          statusCode: 400,
-          headers,
-          body: JSON.stringify({ error: 'Invalid HMAC signature' })
-        };
-      }
+    if (!signature) {
+      console.warn('[Netlify Paystack Webhook] Rejected: Missing x-paystack-signature header.');
+      return {
+        statusCode: 401,
+        headers,
+        body: JSON.stringify({ error: 'Missing Paystack webhook signature' })
+      };
+    }
+
+    // Constant-time HMAC SHA-512 signature verification
+    const hash = crypto.createHmac('sha512', paystackSecretKey)
+      .update(rawPayload)
+      .digest('hex');
+
+    const sigClean = String(signature).trim().toLowerCase();
+    const isSignatureValid =
+      hash.length === sigClean.length &&
+      crypto.timingSafeEqual(Buffer.from(hash, 'utf8'), Buffer.from(sigClean, 'utf8'));
+
+    if (!isSignatureValid) {
+      console.warn('[Netlify Paystack Webhook] Invalid Paystack signature received.');
+      return {
+        statusCode: 401,
+        headers,
+        body: JSON.stringify({ error: 'Invalid HMAC signature' })
+      };
     }
 
     let parsedEvent: any = {};
@@ -60,8 +82,19 @@ export const handler = async (event: any) => {
 
     if (parsedEvent.event === 'charge.success') {
       const data = parsedEvent.data || {};
+      const txStatus = String(data.status || '').toLowerCase();
+      const txCurrency = String(data.currency || 'NGN').toUpperCase();
       const reference = data.reference || `PAY_${data.id}`;
-      const amountNGN = data.amount ? data.amount / 100 : 0;
+      const amountNGN = data.amount ? Number(data.amount) / 100 : 0;
+
+      if (txStatus !== 'success' || txCurrency !== 'NGN' || isNaN(amountNGN) || amountNGN <= 0) {
+        return {
+          statusCode: 400,
+          headers,
+          body: JSON.stringify({ error: 'Invalid or non-successful charge payload' })
+        };
+      }
+
       const customerEmail = (data.customer?.email || '').trim().toLowerCase();
       const customerCode = data.customer?.customer_code;
       const accountNumber = data.authorization?.account_number || data.dedicated_account?.account_number || data.authorization?.receiver_bank_account_number || '';
@@ -122,17 +155,6 @@ export const handler = async (event: any) => {
             const usersSnap = await getDocs(usersQ);
             if (!usersSnap.empty) {
               targetUserId = usersSnap.docs[0].id;
-            } else {
-              // Fallback: search across all users case-insensitively
-              const allUsersSnap = await getDocs(collection(db, 'users'));
-              for (const uDoc of allUsersSnap.docs) {
-                const uData = uDoc.data();
-                const uEmail = (uData.email || '').toLowerCase().trim();
-                if (uEmail === customerEmail) {
-                  targetUserId = uDoc.id;
-                  break;
-                }
-              }
             }
           }
 
@@ -140,12 +162,22 @@ export const handler = async (event: any) => {
             const userRef = doc(db, 'users', targetUserId);
             const walletRef = doc(db, 'wallets', targetUserId);
             let finalNewBalance = amountNGN;
+            let alreadyProcessed = false;
 
             await runTransaction(db, async (transaction) => {
+              const liveTxSnap = await transaction.get(txDocRef);
+              if (liveTxSnap.exists()) {
+                alreadyProcessed = true;
+                return;
+              }
+
               const uSnap = await transaction.get(userRef);
+              const wSnap = await transaction.get(walletRef);
               const uData = uSnap.exists() ? uSnap.data() : {};
-              const rawBal = uData.walletBalance !== undefined ? uData.walletBalance : uData.balance;
-              const curBal = typeof rawBal === 'number' ? rawBal : (rawBal ? Number(rawBal) : 0);
+              const wData = wSnap.exists() ? wSnap.data() : {};
+              const uBal = Number(uData.walletBalance ?? uData.balance ?? 0);
+              const wBal = Number(wData.walletBalance ?? wData.balance ?? 0);
+              const curBal = Math.max(isNaN(uBal) ? 0 : uBal, isNaN(wBal) ? 0 : wBal);
               finalNewBalance = curBal + amountNGN;
 
               if (uSnap.exists()) {
@@ -196,6 +228,14 @@ export const handler = async (event: any) => {
                 bankName: bankName || ''
               });
             });
+
+            if (alreadyProcessed) {
+              return {
+                statusCode: 200,
+                headers,
+                body: JSON.stringify({ status: 'success', message: 'Transaction already processed (Idempotent)', reference })
+              };
+            }
 
             console.log(`[Netlify Paystack Webhook] Successfully credited ₦${amountNGN} to User ID ${targetUserId}. New balance: ₦${finalNewBalance}`);
 

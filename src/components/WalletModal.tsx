@@ -1,7 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { User } from 'firebase/auth';
-import { doc, setDoc } from 'firebase/firestore';
-import { db } from '../lib/firebase';
 import { WalletTransaction } from '../types';
 import { safeApiFetch, formatPaystackPublicKey } from '../utils/api';
 import { ZenetHeader } from './ZenetHeader';
@@ -118,8 +116,8 @@ export const WalletModal: React.FC<WalletModalProps> = ({
       return;
     }
 
-    if (!amount || amount < 100) {
-      setErrorMessage('Minimum funding amount is ₦100.');
+    if (!amount || amount < 500) {
+      setErrorMessage('Minimum deposit amount is ₦500.');
       return;
     }
 
@@ -187,7 +185,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({
               .then(async (verifyData) => {
                 if (verifyData && (verifyData.verified || verifyData.status === 'success' || verifyData.alreadyProcessed)) {
                   const credited = Number(verifyData.amount) || amount;
-                  const newBalance = typeof verifyData.newBalance === 'number' ? verifyData.newBalance : (walletBalance + credited);
+                  const newBalance = typeof verifyData.newBalance === 'number' ? verifyData.newBalance : undefined;
 
                   setSuccessMessage(`Success! ₦${credited.toLocaleString()} NGN has been verified and credited to your wallet.`);
                   if (onAddFunds) {
@@ -215,7 +213,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({
                 .then((verifyData) => {
                   if (verifyData && (verifyData.verified || verifyData.status === 'success' || verifyData.alreadyProcessed)) {
                     const credited = Number(verifyData.amount) || amount;
-                    const newBalance = typeof verifyData.newBalance === 'number' ? verifyData.newBalance : (walletBalance + credited);
+                    const newBalance = typeof verifyData.newBalance === 'number' ? verifyData.newBalance : undefined;
                     setSuccessMessage(`Success! ₦${credited.toLocaleString()} NGN has been verified and credited to your wallet.`);
                     if (onAddFunds) {
                       onAddFunds(credited, 'paystack', refToCheck, newBalance);
@@ -322,7 +320,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#5c5cf6]/10 border border-[#5c5cf6]/20 flex items-center justify-center text-[#5c5cf6] shrink-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#F5F3FF] border border-[#DDD6FE] flex items-center justify-center text-[#7C3AED] shrink-0">
               <Wallet className="w-5 h-5" />
             </div>
             <div>
@@ -347,8 +345,8 @@ export const WalletModal: React.FC<WalletModalProps> = ({
             onClick={() => setActiveTab('fund')}
             className={`px-4 py-2 rounded-xl transition cursor-pointer ${
               activeTab === 'fund'
-                ? 'bg-[#5c5cf6] text-white font-bold shadow-sm'
-                : 'text-slate-600 hover:text-slate-900 bg-white border border-slate-200'
+                ? 'bg-[#7C3AED] text-white font-bold shadow-sm shadow-purple-600/25'
+                : 'text-slate-600 hover:text-[#7C3AED] bg-white border border-[#EDE9FE]'
             }`}
           >
             Fund Wallet
@@ -357,8 +355,8 @@ export const WalletModal: React.FC<WalletModalProps> = ({
             onClick={() => setActiveTab('history')}
             className={`px-4 py-2 rounded-xl transition cursor-pointer ${
               activeTab === 'history'
-                ? 'bg-[#5c5cf6] text-white font-bold shadow-sm'
-                : 'text-slate-600 hover:text-slate-900 bg-white border border-slate-200'
+                ? 'bg-[#7C3AED] text-white font-bold shadow-sm shadow-purple-600/25'
+                : 'text-slate-600 hover:text-[#7C3AED] bg-white border border-[#EDE9FE]'
             }`}
           >
             History ({transactions.length})
@@ -373,7 +371,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({
             <form onSubmit={handlePaystackCheckout} className="space-y-5 animate-in fade-in duration-150">
               
               {/* CURRENT BALANCE BANNER */}
-              <div className="bg-[#5c5cf6]/5 border border-[#5c5cf6]/20 p-4 sm:p-5 rounded-2xl flex items-center justify-between zenet-wallet-enter">
+              <div className="bg-[#FAF5FF] border border-[#EDE9FE] p-4 sm:p-5 rounded-2xl flex items-center justify-between zenet-wallet-enter">
                 <div>
                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block mb-1">Your Balance</span>
                   <div className="flex items-baseline gap-1.5">
@@ -426,8 +424,8 @@ export const WalletModal: React.FC<WalletModalProps> = ({
                       onClick={() => handleSelectQuickAmount(qVal)}
                       className={`py-2.5 px-2 rounded-xl text-xs font-extrabold transition cursor-pointer border ${
                         amount === qVal
-                          ? 'bg-[#5c5cf6] text-white border-[#5c5cf6] shadow-sm'
-                          : 'bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200'
+                          ? 'bg-[#7C3AED] text-white border-[#7C3AED] shadow-sm shadow-purple-600/25'
+                          : 'bg-slate-50 hover:bg-[#FAF5FF] hover:border-[#DDD6FE] text-slate-800 border-slate-200'
                       }`}
                     >
                       ₦{qVal.toLocaleString()}
@@ -437,7 +435,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({
 
                 {/* Custom Amount Input Box */}
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 font-black text-[#5c5cf6] text-lg">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 font-black text-[#7C3AED] text-lg">
                     ₦
                   </span>
                   <input
@@ -445,7 +443,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({
                     value={customAmountStr}
                     onChange={handleCustomAmountChange}
                     placeholder="Enter custom amount..."
-                    className="w-full bg-white border border-slate-200 focus:border-[#5c5cf6] focus:ring-2 focus:ring-[#5c5cf6]/20 text-slate-900 font-bold text-base sm:text-lg py-3.5 pl-10 pr-16 rounded-xl outline-none transition shadow-2xs"
+                    className="w-full bg-white border border-slate-200 focus:border-[#7C3AED] focus:ring-2 focus:ring-[#7C3AED]/20 text-slate-900 font-bold text-base sm:text-lg py-3.5 pl-10 pr-16 rounded-xl outline-none transition shadow-2xs"
                   />
                   <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 uppercase">
                     NGN
@@ -456,8 +454,8 @@ export const WalletModal: React.FC<WalletModalProps> = ({
               {/* SUBMIT BUTTON */}
               <button
                 type="submit"
-                disabled={isProcessing || !amount || amount < 100}
-                className="w-full bg-[#5c5cf6] hover:bg-[#4d4df0] active:bg-[#4342db] text-white font-bold text-base py-3.5 px-6 rounded-xl shadow-sm transition cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2 mt-4 min-h-[50px] zenet-btn-interactive"
+                disabled={isProcessing || !amount || amount < 500}
+                className="w-full bg-[#7C3AED] hover:bg-[#6D28D9] active:bg-[#5B21B6] text-white font-bold text-base py-3.5 px-6 rounded-xl shadow-md shadow-purple-600/25 transition cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2 mt-4 min-h-[50px] zenet-btn-interactive"
               >
                 {isProcessing ? (
                   <>
@@ -473,7 +471,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({
               </button>
 
               <div className="flex items-center justify-center gap-2 text-[11px] text-slate-500 pt-1">
-                <Lock className="w-3.5 h-3.5 text-[#5c5cf6]" />
+                <Lock className="w-3.5 h-3.5 text-[#7C3AED]" />
                 <span>256-bit Encrypted SSL Gateway powered by Paystack</span>
               </div>
 

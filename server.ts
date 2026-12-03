@@ -56,6 +56,7 @@ import {
   QUALIFYING_DEPOSIT_THRESHOLD, 
   REFERRAL_REWARD_AMOUNT 
 } from './src/server/referralService.ts';
+import { verifyFirebaseIdTokenStrict } from './src/server/authVerify.ts';
 
 const app = express();
 const portArgIdx = process.argv.indexOf('--port');
@@ -423,68 +424,28 @@ export interface VerifiedAuthUser {
 }
 
 /**
- * Cryptographically parses and verifies the Firebase ID token claims (expiry, issuer, audience, subject)
+ * Cryptographically verifies a Firebase ID token (RS256 signature + strict claims)
  * and resolves genuine authentication status.
  */
-const decodeJwtPayload = (tokenPart: string): any => {
-  let b64 = tokenPart.replace(/-/g, '+').replace(/_/g, '/');
-  while (b64.length % 4) b64 += '=';
-  return JSON.parse(Buffer.from(b64, 'base64').toString('utf8'));
-};
-
 const getVerifiedAuthUser = async (authHeader: string | undefined): Promise<VerifiedAuthUser | null> => {
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return null;
-  }
-  const token = authHeader.substring(7);
-  const parts = token.split('.');
-  if (parts.length !== 3) {
-    return null;
-  }
   try {
-    const payload = decodeJwtPayload(parts[1]);
+    const verified = await verifyFirebaseIdTokenStrict(authHeader, [firebaseProjectId]);
+    if (!verified) return null;
 
-    const nowSecs = Math.floor(Date.now() / 1000);
-    // Allow 5-minute clock-skew grace period
-    if (payload.exp && (payload.exp + 300) < nowSecs) {
-      console.warn('[Auth] Expired Firebase ID token received');
-      return null;
-    }
-
-    const uid = payload.sub || payload.user_id;
-    if (!uid) return null;
-
-    if (payload.iss && !payload.iss.startsWith('https://securetoken.google.com/')) {
-      console.warn(`[Auth] Invalid token issuer: ${payload.iss}`);
-      return null;
-    }
-
-    const validProjectIds = [
-      firebaseProjectId,
-      'gen-lang-client-0874836857',
-      'ai-studio-zenetmarketplace-7ba093fa-b6fb-4165-994b-445510dd6aa9'
-    ].filter(Boolean);
-
-    if (payload.aud && validProjectIds.length > 0) {
-      const matchesAudience = validProjectIds.some(pid =>
-        payload.aud === pid || payload.aud.includes(pid) || pid.includes(payload.aud)
-      );
-      if (!matchesAudience && payload.iss !== `https://securetoken.google.com/${payload.aud}`) {
-        console.warn(`[Auth] Audience mismatch notice: ${payload.aud}`);
-        return null;
-      }
-    }
-
-    const email = (payload.email || '').trim().toLowerCase();
+    const { uid, email } = verified;
     let isAdmin = isAuthorizedOwnerEmail(email) || isAuthorizedOwnerUid(uid);
 
-    // Verify role in Firestore database if available
     if (!isAdmin && db) {
       try {
         const userDoc = await getDoc(doc(db, 'users', uid));
         if (userDoc.exists()) {
           const udata = userDoc.data();
-          if (isAuthorizedOwnerEmail(udata.email) || isAuthorizedOwnerUid(udata.uid) || udata.role === 'admin' || udata.role === 'owner') {
+          if (
+            isAuthorizedOwnerEmail(udata.email) ||
+            isAuthorizedOwnerUid(udata.uid) ||
+            udata.role === 'admin' ||
+            udata.role === 'owner'
+          ) {
             isAdmin = true;
           }
         }
@@ -493,67 +454,17 @@ const getVerifiedAuthUser = async (authHeader: string | undefined): Promise<Veri
 
     return { uid, email, isAdmin };
   } catch (err) {
-    console.error('[Auth] Error decoding ID Token:', err);
+    console.error('[Auth] Error verifying ID Token:', err);
     return null;
   }
 };
 
 /**
- * Parses and verifies the Firebase ID token claims (expiry, issuer, audience, subject)
- * directly without requiring the external firebase-admin SDK.
+ * Cryptographically verifies a Firebase ID token and returns the authenticated user's UID.
  */
-const verifyFirebaseIdToken = (authHeader: string | undefined, projectId: string): string | null => {
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return null;
-  }
-  const token = authHeader.substring(7);
-  const parts = token.split('.');
-  if (parts.length !== 3) {
-    return null;
-  }
-  try {
-    const payload = decodeJwtPayload(parts[1]);
-    
-    const nowSecs = Math.floor(Date.now() / 1000);
-    // Allow 5-minute clock-skew grace period
-    if (payload.exp && (payload.exp + 300) < nowSecs) {
-      console.warn('[Auth] Expired Firebase ID token received');
-      return null;
-    }
-
-    const uid = payload.sub || payload.user_id;
-    if (!uid) {
-      console.warn('[Auth] Token missing subject/uid');
-      return null;
-    }
-    
-    if (payload.iss && !payload.iss.startsWith('https://securetoken.google.com/')) {
-      console.warn(`[Auth] Invalid token issuer: ${payload.iss}`);
-      return null;
-    }
-
-    const validProjectIds = [
-      projectId,
-      firebaseProjectId,
-      'gen-lang-client-0874836857',
-      'ai-studio-zenetmarketplace-7ba093fa-b6fb-4165-994b-445510dd6aa9'
-    ].filter(Boolean);
-
-    if (payload.aud && validProjectIds.length > 0) {
-      const matchesAudience = validProjectIds.some(pid =>
-        payload.aud === pid || payload.aud.includes(pid) || pid.includes(payload.aud)
-      );
-      if (!matchesAudience && payload.iss !== `https://securetoken.google.com/${payload.aud}`) {
-        console.warn(`[Auth] Audience mismatch notice: ${payload.aud}`);
-        return null;
-      }
-    }
-    
-    return uid; // Returns user UID
-  } catch (err) {
-    console.error('[Auth] Error decoding ID Token:', err);
-    return null;
-  }
+const verifyFirebaseIdToken = async (authHeader: string | undefined, projectId: string): Promise<string | null> => {
+  const verified = await verifyFirebaseIdTokenStrict(authHeader, [projectId, firebaseProjectId]);
+  return verified ? verified.uid : null;
 };
 
 // Helper to resolve Paystack credentials safely from process.env
@@ -581,10 +492,37 @@ const getPaystackPublicKey = (secretKey: string): string => {
 // 1. Paystack Live API Routes
 app.post('/api/paystack/initialize', async (req, res) => {
   try {
-    const { listingId, listingTitle, priceNaira, buyerEmail, currency, callbackUrl, userId, isWalletFunding } = req.body;
+    const verifiedUser = await getVerifiedAuthUser(req.headers.authorization);
+    if (!verifiedUser) {
+      return res.status(401).json({ success: false, error: 'Authentication required to initialize payment.' });
+    }
 
-    if (!priceNaira || !buyerEmail) {
-      return res.status(400).json({ error: 'Price and buyer email are required' });
+    const { listingId, listingTitle, priceNaira, buyerEmail, currency, callbackUrl, isWalletFunding } = req.body;
+    const effectiveUserId = verifiedUser.uid;
+    const effectiveEmail = verifiedUser.email || (typeof buyerEmail === 'string' ? buyerEmail.trim() : '');
+
+    if (!effectiveEmail) {
+      return res.status(400).json({ error: 'Valid buyer email is required' });
+    }
+
+    const isLogProduct = Boolean(listingId && listingId !== 'WALLET_FUNDING' && !isWalletFunding);
+    let authoritativePriceNaira = Number(priceNaira);
+    let authoritativeTitle = listingTitle || (isLogProduct ? 'Log Account' : 'Wallet Funding Deposit');
+
+    if (isLogProduct && db) {
+      await ensureServerAuthenticated();
+      const listingSnap = await getDoc(doc(db, 'listings', String(listingId)));
+      if (!listingSnap.exists()) {
+        return res.status(404).json({ success: false, error: 'Listing not found.' });
+      }
+      const lData = listingSnap.data();
+      authoritativePriceNaira = Number(lData.price || 0);
+      authoritativeTitle = lData.title || authoritativeTitle;
+    }
+
+    const minRequired = isLogProduct ? 1 : 500;
+    if (!Number.isFinite(authoritativePriceNaira) || authoritativePriceNaira < minRequired) {
+      return res.status(400).json({ error: isLogProduct ? 'Valid payment amount is required' : 'Minimum deposit amount is ₦500.' });
     }
 
     const paystackSecretKey = getPaystackSecretKey();
@@ -598,10 +536,8 @@ app.post('/api/paystack/initialize', async (req, res) => {
     }
 
     const reference = `PST_${Date.now()}_${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
-    const amountInKobo = Math.round(Number(priceNaira) * 100);
-
-    const isLogProduct = Boolean(listingId && listingId !== 'WALLET_FUNDING' && !isWalletFunding);
-    const orderId = req.body.orderId || (isLogProduct ? `ORD_${Date.now()}_${Math.random().toString(36).substring(2, 7).toUpperCase()}` : undefined);
+    const amountInKobo = Math.round(authoritativePriceNaira * 100);
+    const orderId = isLogProduct ? `ORD_${Date.now()}_${Math.random().toString(36).substring(2, 7).toUpperCase()}` : undefined;
 
     if (db && isLogProduct && orderId) {
       try {
@@ -610,12 +546,12 @@ app.post('/api/paystack/initialize', async (req, res) => {
           id: orderId,
           orderId: orderId,
           type: 'log_account',
-          userId: userId || '',
-          buyerEmail: buyerEmail || '',
+          userId: effectiveUserId,
+          buyerEmail: effectiveEmail,
           listingId: listingId,
-          listingTitle: listingTitle || 'Log Account',
-          amount: Number(priceNaira),
-          currency: currency || 'NGN',
+          listingTitle: authoritativeTitle,
+          amount: authoritativePriceNaira,
+          currency: 'NGN',
           paymentGateway: 'paystack',
           paystackReference: reference,
           status: 'pending',
@@ -635,20 +571,20 @@ app.post('/api/paystack/initialize', async (req, res) => {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        email: buyerEmail,
+        email: effectiveEmail,
         amount: amountInKobo,
-        currency: currency || 'NGN',
+        currency: 'NGN',
         reference: reference,
         callback_url: callbackUrl,
         metadata: {
           orderId: orderId || '',
-          userId: userId || '',
-          isWalletFunding: Boolean(isWalletFunding),
-          expectedAmountNaira: Number(priceNaira),
+          userId: effectiveUserId,
+          isWalletFunding: !isLogProduct,
+          expectedAmountNaira: authoritativePriceNaira,
           expectedAmountKobo: amountInKobo,
           listingId: listingId || 'WALLET_FUNDING',
-          listingTitle: listingTitle || 'Wallet Funding Deposit',
-          buyerEmail
+          listingTitle: authoritativeTitle,
+          buyerEmail: effectiveEmail
         }
       })
     });
@@ -1014,12 +950,26 @@ const fulfillLogOrderAndDeliver = async ({
       const userSnap = await t.get(userDocRef);
       const userData = userSnap.exists() ? userSnap.data() : {};
 
+      // Re-check idempotency and listing price inside transaction
+      const txDocRef = doc(db, 'wallet_transactions', reference);
+      const liveTxSnap = await t.get(txDocRef);
+      if (liveTxSnap.exists()) {
+        const txD = liveTxSnap.data();
+        if (txD.status === 'successful' || txD.status === 'completed') {
+          throw new Error('ALREADY_PROCESSED');
+        }
+      }
+
       // Re-check live listing inside transaction
       const liveListingSnap = await t.get(listingDocRef);
       if (!liveListingSnap.exists()) {
         throw new Error('Listing does not exist.');
       }
       const liveListingData = liveListingSnap.data();
+      const authoritativeListingPrice = Number(liveListingData.price || 0);
+      if (authoritativeListingPrice > 0 && paidAmount < authoritativeListingPrice) {
+        throw new Error(`PAID_AMOUNT_BELOW_LISTING_PRICE: Paid ₦${paidAmount}, required ₦${authoritativeListingPrice}`);
+      }
 
       // Check stock
       const hasInvArr = Array.isArray(liveListingData.inventory) && liveListingData.inventory.length > 0;
@@ -1529,7 +1479,31 @@ const verifyAndCreditTransaction = async (
     }
   }
 
-  const paidAmountKobo = pstData.amount;
+  if (pstData.status !== 'success') {
+    return {
+      verified: false,
+      status: pstData.status || 'failed',
+      error: 'Transaction status is not successful.'
+    };
+  }
+
+  const paidCurrency = (pstData.currency || 'NGN').toString().toUpperCase();
+  if (paidCurrency !== 'NGN') {
+    return {
+      verified: false,
+      status: 'currency_mismatch',
+      error: `Unsupported payment currency: ${paidCurrency}. Only NGN is accepted.`
+    };
+  }
+
+  const paidAmountKobo = Number(pstData.amount || 0);
+  if (!Number.isFinite(paidAmountKobo) || paidAmountKobo <= 0) {
+    return {
+      verified: false,
+      status: 'invalid_amount',
+      error: 'Invalid payment amount received from Paystack.'
+    };
+  }
   const amountNaira = paidAmountKobo / 100;
   const customerEmail = (pstData.customer?.email || '').trim();
   const customerCode = pstData.customer?.customer_code;
@@ -1669,6 +1643,14 @@ const verifyAndCreditTransaction = async (
           paidAmount: amountNaira,
           paymentGateway: 'paystack'
         });
+
+        if (!fulfillment.success) {
+          return {
+            verified: false,
+            status: fulfillment.status || 'failed',
+            error: fulfillment.error || 'Log order fulfillment failed.'
+          };
+        }
 
         return {
           verified: true,
@@ -3473,13 +3455,13 @@ app.get('/api/tiktok-promotion/orders', async (req, res) => {
 app.get(['/api/paystack/verify/:reference', '/api/paystack/verify'], async (req, res) => {
   try {
     const reference = req.params.reference || (req.query.reference as string) || (req.query.trxref as string);
-    const { userId } = req.query;
+    const verifiedUser = await getVerifiedAuthUser(req.headers.authorization);
 
     if (!reference) {
       return res.status(400).json({ verified: false, error: 'Transaction reference is missing' });
     }
 
-    const result = await verifyAndCreditTransaction(reference, userId as string);
+    const result = await verifyAndCreditTransaction(reference, verifiedUser?.uid);
     if (result.verified) {
       return res.json(result);
     } else {
@@ -3494,13 +3476,13 @@ app.get(['/api/paystack/verify/:reference', '/api/paystack/verify'], async (req,
 app.get('/api/payments/verify', async (req, res) => {
   try {
     const reference = (req.query.reference as string) || (req.query.trxref as string);
-    const userId = req.query.userId as string;
+    const verifiedUser = await getVerifiedAuthUser(req.headers.authorization);
 
     if (!reference) {
       return res.status(400).json({ verified: false, error: 'Transaction reference (reference or trxref) is missing' });
     }
 
-    const result = await verifyAndCreditTransaction(reference, userId);
+    const result = await verifyAndCreditTransaction(reference, verifiedUser?.uid);
     if (result.verified) {
       return res.json(result);
     } else {
@@ -3512,24 +3494,34 @@ app.get('/api/payments/verify', async (req, res) => {
   }
 });
 
-// Paystack Inbound Bank Transfer Webhook with HMAC Signature Verification & Double-Credit Protection
+// Paystack Inbound Bank Transfer Webhook with Strict Fail-Closed HMAC Signature Verification & Double-Credit Protection
 app.post('/api/paystack/webhook', async (req: any, res) => {
   try {
     const event = req.body;
     const signature = (req.headers['x-paystack-signature'] || '') as string;
     const paystackSecretKey = getPaystackSecretKey();
 
-    // HMAC SHA-512 Verification using exact rawBody buffer
-    if (paystackSecretKey) {
-      const rawPayload = req.rawBody ? req.rawBody : (typeof req.body === 'string' ? req.body : JSON.stringify(req.body));
-      const hash = crypto.createHmac('sha512', paystackSecretKey)
-        .update(rawPayload)
-        .digest('hex');
+    if (!paystackSecretKey || !paystackSecretKey.startsWith('sk_')) {
+      console.error('[Paystack Webhook] Rejected: PAYSTACK_SECRET_KEY is not configured.');
+      return res.status(500).json({ error: 'Paystack webhook verification is not configured.' });
+    }
 
-      if (!signature || hash.toLowerCase() !== signature.toLowerCase()) {
-        console.warn('[Paystack Webhook] Invalid Paystack signature received.');
-        return res.status(400).json({ error: 'Invalid HMAC signature' });
-      }
+    if (!signature || typeof signature !== 'string') {
+      console.warn('[Paystack Webhook] Rejected: Missing x-paystack-signature header.');
+      return res.status(401).json({ error: 'Missing HMAC signature' });
+    }
+
+    // Fail-closed constant-time HMAC SHA-512 Verification using exact rawBody buffer
+    const rawPayload = req.rawBody ? req.rawBody : (typeof req.body === 'string' ? req.body : JSON.stringify(req.body));
+    const expectedHex = crypto.createHmac('sha512', paystackSecretKey)
+      .update(rawPayload)
+      .digest('hex');
+
+    const sigBuf = Buffer.from(signature.trim().toLowerCase(), 'utf8');
+    const expBuf = Buffer.from(expectedHex.toLowerCase(), 'utf8');
+    if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+      console.warn('[Paystack Webhook] Invalid Paystack signature received.');
+      return res.status(401).json({ error: 'Invalid HMAC signature' });
     }
 
     if (!event || !event.event) {
@@ -3758,9 +3750,16 @@ app.get('/api/email/status', async (_req, res) => {
   });
 });
 
-// POST /api/email/test-send: Live email testing endpoint for testing real delivery
+// POST /api/email/test-send: Live email testing endpoint for testing real delivery (Owner/Admin only)
 app.post('/api/email/test-send', async (req, res) => {
   try {
+    const verifiedUser = await getVerifiedAuthUser(req.headers.authorization);
+    if (!verifiedUser || (!verifiedUser.isAdmin && !isAuthorizedOwnerEmail(verifiedUser.email) && !isAuthorizedOwnerUid(verifiedUser.uid))) {
+      return res.status(403).json({
+        success: false,
+        error: 'Forbidden: Owner or Admin authentication required.'
+      });
+    }
     const { recipientEmail, eventType = 'login', testName = 'ZENET Member' } = req.body || {};
     const cleanTo = (recipientEmail || '').trim().toLowerCase();
 
@@ -3908,9 +3907,9 @@ app.post('/api/email/test-send', async (req, res) => {
 app.all(['/api/admin/manage-role', '/.netlify/functions/admin-manage-role'], async (req, res) => {
   try {
     const authHeader = req.headers.authorization;
-    let verifiedUser = await getVerifiedAuthUser(authHeader);
+    const verifiedUser = await getVerifiedAuthUser(authHeader);
 
-    // Verify owner status from token or caller email fallback
+    // Verify owner status strictly from cryptographically verified token and database record
     let isOwner = false;
     if (verifiedUser) {
       isOwner = isAuthorizedOwnerEmail(verifiedUser.email) || isAuthorizedOwnerUid(verifiedUser.uid);
@@ -3927,10 +3926,7 @@ app.all(['/api/admin/manage-role', '/.netlify/functions/admin-manage-role'], asy
       }
     }
 
-    const callerEmail = (req.body.callerEmail || verifiedUser?.email || '').trim().toLowerCase();
-    if (!isOwner && callerEmail && isAuthorizedOwnerEmail(callerEmail)) {
-      isOwner = true;
-    }
+    const callerEmail = (verifiedUser?.email || '').trim().toLowerCase();
 
     if (!isOwner) {
       return res.status(403).json({ error: 'Forbidden: Access Denied. Only authenticated Owners are authorized to manage administrator roles' });
@@ -5783,15 +5779,12 @@ const _legacy_unused_handleOneGridHubRequest = async (req: express.Request, res:
     const isOwnerRequest = async (): Promise<boolean> => {
       try {
         const authHeader = req.headers.authorization;
-        let authUid = authHeader ? verifyFirebaseIdToken(authHeader, firebaseProjectId) : null;
-        if (!authUid) {
-          authUid = (req.body?.userId || req.query?.userId || '').toString() || null;
-        }
-        const emailCandidate = (req.body?.callerEmail || req.query?.callerEmail || req.body?.userEmail || req.query?.userEmail || '').toString().toLowerCase().trim();
-        if (isAuthorizedOwnerEmail(emailCandidate) || (authUid && isAuthorizedOwnerUid(authUid))) {
+        const authUid = authHeader ? await verifyFirebaseIdToken(authHeader, firebaseProjectId) : null;
+        if (!authUid) return false;
+        if (isAuthorizedOwnerUid(authUid)) {
           return true;
         }
-        if (authUid && db) {
+        if (db) {
           const userRef = doc(db, 'users', authUid);
           const userSnap = await getDoc(userRef);
           if (userSnap.exists()) {
@@ -6053,10 +6046,7 @@ const _legacy_unused_handleOneGridHubRequest = async (req: express.Request, res:
     const statefulActions = ['buy', 'cancel', 'status', 'orders'];
     if (statefulActions.includes(action)) {
       const authHeader = req.headers.authorization;
-      let authUid = authHeader ? verifyFirebaseIdToken(authHeader, firebaseProjectId) : null;
-      if (!authUid) {
-        authUid = (req.body?.userId || req.query?.userId || '').toString() || null;
-      }
+      const authUid = authHeader ? await verifyFirebaseIdToken(authHeader, firebaseProjectId) : null;
       if (!authUid) {
         return res.status(401).json({ success: false, error: 'Unauthorized: Valid user authentication is required.' });
       }
@@ -8348,10 +8338,9 @@ app.all('/.netlify/functions/social-boost/:action', (req, res) => handleVoikerRe
 app.get('/api/social-boost/services', async (req, res) => {
   try {
     const authHeader = req.headers.authorization;
-    const callerEmail = (req.query.callerEmail || req.headers['x-caller-email'] || req.headers['x-admin-email'] || '').toString().toLowerCase().trim();
-    let isOwner = callerEmail === 'azeezmusharaf4@gmail.com';
-    if (!isOwner && authHeader) {
-      const uid = verifyFirebaseIdToken(authHeader, firebaseProjectId);
+    let isOwner = false;
+    if (authHeader) {
+      const uid = await verifyFirebaseIdToken(authHeader, firebaseProjectId);
       if (uid && db) {
         try {
           const userDoc = await getDoc(doc(db, 'users', uid));
@@ -8619,7 +8608,7 @@ app.get('/api/social-boost/provider-services', async (req, res) => {
   try {
     const authHeader = req.headers.authorization;
     if (!authHeader) return res.status(401).json({ success: false, error: 'Authentication required' });
-    const uid = verifyFirebaseIdToken(authHeader, firebaseProjectId);
+    const uid = await verifyFirebaseIdToken(authHeader, firebaseProjectId);
     if (!uid || !db) return res.status(403).json({ success: false, error: 'Unauthorized' });
 
     const userDoc = await getDoc(doc(db, 'users', uid));
@@ -8655,7 +8644,7 @@ app.post('/api/social-boost/sync-provider', async (req, res) => {
   try {
     const authHeader = req.headers.authorization;
     if (!authHeader) return res.status(401).json({ success: false, error: 'Authentication required' });
-    const uid = verifyFirebaseIdToken(authHeader, firebaseProjectId);
+    const uid = await verifyFirebaseIdToken(authHeader, firebaseProjectId);
     if (!uid || !db) return res.status(403).json({ success: false, error: 'Unauthorized' });
 
     const userDoc = await getDoc(doc(db, 'users', uid));
@@ -8727,7 +8716,7 @@ app.post('/api/social-boost/pricing-settings', async (req, res) => {
     if (!authHeader) {
       return res.status(401).json({ success: false, error: 'Authentication required' });
     }
-    const uid = verifyFirebaseIdToken(authHeader, firebaseProjectId);
+    const uid = await verifyFirebaseIdToken(authHeader, firebaseProjectId);
     if (!uid || !db) {
       return res.status(403).json({ success: false, error: 'Unauthorized' });
     }
@@ -8789,7 +8778,7 @@ app.get('/api/social-boost/orders', async (req, res) => {
     if (!authHeader) {
       return res.status(401).json({ success: false, error: 'Authentication required' });
     }
-    const uid = verifyFirebaseIdToken(authHeader, firebaseProjectId);
+    const uid = await verifyFirebaseIdToken(authHeader, firebaseProjectId);
     if (!uid || !db) {
       return res.status(401).json({ success: false, error: 'Invalid token' });
     }
@@ -8837,6 +8826,12 @@ app.get('/api/social-boost/orders', async (req, res) => {
 // 5. GET /api/social-boost/status (Live Status Check supporting both path param and query param)
 const handleSocialBoostStatusCheck = async (req: express.Request, res: express.Response) => {
   try {
+    const authHeader = req.headers.authorization;
+    const uid = authHeader ? await verifyFirebaseIdToken(authHeader, firebaseProjectId) : null;
+    if (!uid) {
+      return res.status(401).json({ success: false, error: 'Authentication required.' });
+    }
+
     const orderId = (req.params.orderId || req.query.orderId || '').toString();
     if (!db || !orderId) {
       return res.status(400).json({ success: false, error: 'orderId is required' });
@@ -8848,6 +8843,22 @@ const handleSocialBoostStatusCheck = async (req: express.Request, res: express.R
     }
 
     const orderData = orderDocSnap.data();
+
+    let isOwnerReq = isAuthorizedOwnerUid(uid);
+    if (!isOwnerReq && db) {
+      try {
+        const uDoc = await getDoc(doc(db, 'users', uid));
+        if (uDoc.exists()) {
+          const email = (uDoc.data().email || '').toLowerCase();
+          const role = uDoc.data().role;
+          isOwnerReq = isAuthorizedOwnerEmail(email) || role === 'owner' || role === 'admin';
+        }
+      } catch {}
+    }
+
+    if (!isOwnerReq && orderData.userId !== uid) {
+      return res.status(403).json({ success: false, error: 'Forbidden: You do not own this order.' });
+    }
 
     // If order has providerOrderId and is still in progress, query provider
     if (orderData.providerOrderId && (orderData.status === 'in_progress' || orderData.status === 'processing' || orderData.status === 'pending')) {
@@ -8874,23 +8885,6 @@ const handleSocialBoostStatusCheck = async (req: express.Request, res: express.R
       }
     }
 
-    // Check if requester is buyer vs owner for privacy
-    const authHeader = req.headers.authorization;
-    let isOwnerReq = false;
-    if (authHeader) {
-      const uid = verifyFirebaseIdToken(authHeader, firebaseProjectId);
-      if (uid && db) {
-        try {
-          const uDoc = await getDoc(doc(db, 'users', uid));
-          if (uDoc.exists()) {
-            const email = (uDoc.data().email || '').toLowerCase();
-            const role = uDoc.data().role;
-            isOwnerReq = email === 'azeezmusharaf4@gmail.com' || role === 'owner' || role === 'admin';
-          }
-        } catch {}
-      }
-    }
-
     if (isOwnerReq) {
       return res.json({ success: true, order: orderData });
     } else {
@@ -8913,7 +8907,7 @@ app.get('/api/social-boost/admin-stats', async (req, res) => {
     if (!authHeader) {
       return res.status(401).json({ success: false, error: 'Authentication required' });
     }
-    const uid = verifyFirebaseIdToken(authHeader, firebaseProjectId);
+    const uid = await verifyFirebaseIdToken(authHeader, firebaseProjectId);
     if (!uid || !db) {
       return res.status(401).json({ success: false, error: 'Unauthorized' });
     }
@@ -8974,7 +8968,7 @@ app.post('/api/social-boost/test-connection', async (req, res) => {
     if (!authHeader) {
       return res.status(401).json({ success: false, error: 'Authentication required' });
     }
-    const uid = verifyFirebaseIdToken(authHeader, firebaseProjectId);
+    const uid = await verifyFirebaseIdToken(authHeader, firebaseProjectId);
     if (!uid || !db) {
       return res.status(401).json({ success: false, error: 'Unauthorized' });
     }
@@ -9338,17 +9332,17 @@ const handleServiceNumber2Request = async (req: express.Request, res: express.Re
 
     // 5. BUY / ORDER
     if (action === 'buy' || action === 'order') {
-      const userId = req.body.userId || req.query.userId;
-      const amount = Number(req.body.amount || 1200);
+      const authUser = await getVerifiedAuthUser(req.headers.authorization);
+      if (!authUser) {
+        return res.status(401).json({ success: false, error: 'Authentication required to place an order.' });
+      }
+      const userId = authUser.uid;
       const tab = (req.body.tab || req.query.tab || 'usa').toString().toLowerCase();
       const rawServer = (req.body.server || req.query.server || 'usa1').toString();
       const server = normalizeXtraLogsServer(rawServer, tab);
       const countryId = (req.body.country || req.query.country || '').toString();
       const serviceId = (req.body.service || req.query.service || '').toString();
-
-      if (!userId) {
-        return res.status(400).json({ success: false, error: 'User ID is required to place an order.' });
-      }
+      const optionId = (req.body.optionId || req.body.selectedOptionId || 'opt_1').toString();
 
       if (!countryId || !serviceId) {
         return res.status(400).json({ success: false, error: 'Country and Service IDs are required from Extra Log Tools.' });
@@ -9358,14 +9352,38 @@ const handleServiceNumber2Request = async (req: express.Request, res: express.Re
         return res.status(500).json({ success: false, error: 'Database service is temporarily unavailable.' });
       }
 
+      // Compute authoritative NGN price on server from upstream XtraLogsTools price
+      let baseCost = 0;
+      try {
+        const xtraPriceData = await queryXtraLogsTools('price', { server, country: countryId, service: serviceId });
+        if (xtraPriceData && xtraPriceData.status === 'success' && xtraPriceData.price) {
+          const parsed = parseFloat(xtraPriceData.price);
+          if (!isNaN(parsed) && parsed > 0) baseCost = Math.round(parsed);
+        }
+      } catch {}
+
+      if (baseCost <= 0) {
+        return res.status(400).json({ success: false, error: 'Service is currently unavailable or out of stock on this server route.' });
+      }
+      const margin = Math.max(350, Math.round(baseCost * 0.25));
+      const baseCustomerPrice = Math.ceil((baseCost + margin) / 50) * 50;
+      const tierAddon = optionId === 'opt_3' ? 750 : (optionId === 'opt_2' ? 350 : 0);
+      const amount = baseCustomerPrice + tierAddon;
+
       const userRef = doc(db, 'users', userId);
-      const userSnap = await getDoc(userRef);
+      const walletRef = doc(db, 'wallets', userId);
+      const [userSnap, walletSnap] = await Promise.all([getDoc(userRef), getDoc(walletRef)]);
       if (!userSnap.exists()) {
         return res.status(404).json({ success: false, error: 'User profile not found.' });
       }
       const userData = userSnap.data();
-      const rawCurrentBal = userData.walletBalance !== undefined ? userData.walletBalance : userData.balance;
-      const currentBalance = typeof rawCurrentBal === 'number' ? rawCurrentBal : (rawCurrentBal ? Number(rawCurrentBal) : 0);
+      const rawUBal = userData.walletBalance !== undefined ? userData.walletBalance : userData.balance;
+      const numUBal = typeof rawUBal === 'number' ? rawUBal : (rawUBal ? Number(rawUBal) : 0);
+      const wData = walletSnap.exists() ? walletSnap.data() : {};
+      const rawWBal = wData.walletBalance !== undefined ? wData.walletBalance : wData.balance;
+      const numWBal = typeof rawWBal === 'number' ? rawWBal : (rawWBal ? Number(rawWBal) : 0);
+      const currentBalance = Math.max(isNaN(numUBal) ? 0 : numUBal, isNaN(numWBal) ? 0 : numWBal);
+
       if (currentBalance < amount) {
         return res.status(400).json({
           success: false,
@@ -9408,9 +9426,13 @@ const handleServiceNumber2Request = async (req: express.Request, res: express.Re
       await runTransaction(db, async (transaction) => {
         const uDoc = await transaction.get(userRef);
         if (!uDoc.exists()) throw new Error('User profile not found.');
+        const wDoc = await transaction.get(walletRef);
         const uData = uDoc.data();
-        const rawBal = uData.walletBalance !== undefined ? uData.walletBalance : uData.balance;
-        const uBal = typeof rawBal === 'number' ? rawBal : (rawBal ? Number(rawBal) : 0);
+        const uRaw = uData.walletBalance !== undefined ? uData.walletBalance : uData.balance;
+        const uNum = typeof uRaw === 'number' ? uRaw : (uRaw ? Number(uRaw) : 0);
+        const wRaw = wDoc.exists() ? (wDoc.data().walletBalance !== undefined ? wDoc.data().walletBalance : wDoc.data().balance) : 0;
+        const wNum = typeof wRaw === 'number' ? wRaw : (wRaw ? Number(wRaw) : 0);
+        const uBal = Math.max(isNaN(uNum) ? 0 : uNum, isNaN(wNum) ? 0 : wNum);
         if (uBal < amount) throw new Error('Insufficient wallet balance.');
 
         const newBal = uBal - amount;
@@ -9419,7 +9441,7 @@ const handleServiceNumber2Request = async (req: express.Request, res: express.Re
           balance: newBal,
           updatedAt: new Date().toISOString()
         });
-        transaction.set(doc(db, 'wallets', userId), {
+        transaction.set(walletRef, {
           userId,
           walletBalance: newBal,
           balance: newBal,
@@ -9434,7 +9456,7 @@ const handleServiceNumber2Request = async (req: express.Request, res: express.Re
           orderId,
           orderRef: xtraRes?.order_ref || null,
           userId,
-          userEmail: req.body.userEmail || userData.email || '',
+          userEmail: userData.email || authUser.email || '',
           provider: 'XtraLogsTools',
           server: xtraRes?.server || server,
           country: cName,
@@ -9442,8 +9464,9 @@ const handleServiceNumber2Request = async (req: express.Request, res: express.Re
           service: srvName,
           serviceId,
           amount,
-          wholesaleCost: Number(xtraRes?.price) || Math.round(amount * 0.7),
+          wholesaleCost: Number(xtraRes?.price) || baseCost,
           status: 'WAITING_FOR_SMS',
+          refunded: false,
           phoneNumber: allocatedPhone,
           type: 'virtual_number',
           category: 'virtual_number',
@@ -9455,7 +9478,6 @@ const handleServiceNumber2Request = async (req: express.Request, res: express.Re
         };
         transaction.set(orderDocRef, orderData);
 
-        // Record in purchases and wallet_transactions
         const pRef = doc(db, 'purchases', orderId);
         transaction.set(pRef, {
           id: orderId,
@@ -9468,7 +9490,7 @@ const handleServiceNumber2Request = async (req: express.Request, res: express.Re
           paidAmount: amount,
           currency: 'NGN',
           buyerId: userId,
-          buyerEmail: req.body.userEmail || userData.email || '',
+          buyerEmail: userData.email || authUser.email || '',
           sellerId: 'xtralogs-service',
           sellerName: 'ZENET Service Numbers (Server 2)',
           status: 'waiting_for_sms',
@@ -9483,7 +9505,7 @@ const handleServiceNumber2Request = async (req: express.Request, res: express.Re
         transaction.set(txDocRef, {
           id: orderId,
           userId,
-          userEmail: req.body.userEmail || userData.email || '',
+          userEmail: userData.email || authUser.email || '',
           amount,
           type: 'purchase',
           category: 'virtual_number',
@@ -9508,6 +9530,10 @@ const handleServiceNumber2Request = async (req: express.Request, res: express.Re
 
     // 6. STATUS / SMS POLLING
     if (action === 'status' || action === 'sms') {
+      const authUser = await getVerifiedAuthUser(req.headers.authorization);
+      if (!authUser) {
+        return res.status(401).json({ success: false, error: 'Authentication required.' });
+      }
       const orderId = (req.query.orderId || req.query.order_id || req.body.orderId || req.body.order_id || '').toString();
       if (!orderId || !db) {
         return res.status(400).json({ success: false, error: 'Order ID is required.' });
@@ -9518,6 +9544,9 @@ const handleServiceNumber2Request = async (req: express.Request, res: express.Re
         return res.status(404).json({ success: false, error: 'Order not found.' });
       }
       const orderData = snap.data();
+      if (orderData.userId !== authUser.uid && !authUser.isAdmin) {
+        return res.status(403).json({ success: false, error: 'Forbidden: You do not own this order.' });
+      }
 
       // If upstream order_ref exists, check live status on XtraLogsTools
       if (orderData.orderRef && orderData.status === 'WAITING_FOR_SMS') {
@@ -9541,29 +9570,35 @@ const handleServiceNumber2Request = async (req: express.Request, res: express.Re
                 order: { ...orderData, ...updated }
               });
             } else if (xtraStatus.state === 'cancelled') {
-              // Upstream cancelled: refund user automatically
               const refundRef = doc(db, 'users', orderData.userId);
               const refundWalletRef = doc(db, 'wallets', orderData.userId);
               await runTransaction(db, async (t) => {
+                const liveOrdSnap = await t.get(orderRef);
+                if (!liveOrdSnap.exists()) return;
+                const liveOrd = liveOrdSnap.data();
+                if (liveOrd.status === 'CANCELLED' || liveOrd.status === 'SMS_RECEIVED' || liveOrd.refunded) return;
+
                 const uDoc = await t.get(refundRef);
+                const wDoc = await t.get(refundWalletRef);
                 if (uDoc.exists()) {
                   const uData = uDoc.data();
-                  const rawBal = uData.walletBalance !== undefined ? uData.walletBalance : uData.balance;
-                  const bal = typeof rawBal === 'number' ? rawBal : (rawBal ? Number(rawBal) : 0);
-                  const newBal = bal + (orderData.amount || 0);
+                  const uRaw = uData.walletBalance !== undefined ? uData.walletBalance : uData.balance;
+                  const wRaw = wDoc.exists() ? (wDoc.data().walletBalance !== undefined ? wDoc.data().walletBalance : wDoc.data().balance) : 0;
+                  const bal = Math.max(Number(uRaw) || 0, Number(wRaw) || 0);
+                  const newBal = bal + (liveOrd.amount || 0);
                   t.update(refundRef, { 
                     walletBalance: newBal, 
                     balance: newBal,
                     updatedAt: new Date().toISOString() 
                   });
                   t.set(refundWalletRef, {
-                    userId: orderData.userId,
+                    userId: liveOrd.userId,
                     walletBalance: newBal,
                     balance: newBal,
                     updatedAt: new Date().toISOString()
                   }, { merge: true });
                 }
-                t.update(orderRef, { status: 'CANCELLED', cancelledAt: new Date().toISOString() });
+                t.update(orderRef, { status: 'CANCELLED', refunded: true, cancelledAt: new Date().toISOString() });
               });
               return res.json({
                 success: true,
@@ -9591,6 +9626,10 @@ const handleServiceNumber2Request = async (req: express.Request, res: express.Re
 
     // 7. CANCEL
     if (action === 'cancel') {
+      const authUser = await getVerifiedAuthUser(req.headers.authorization);
+      if (!authUser) {
+        return res.status(401).json({ success: false, error: 'Authentication required.' });
+      }
       const orderId = (req.body.orderId || req.body.order_id || req.query.orderId || req.query.order_id || '').toString();
       if (!orderId || !db) {
         return res.status(400).json({ success: false, error: 'Order ID is required.' });
@@ -9601,14 +9640,16 @@ const handleServiceNumber2Request = async (req: express.Request, res: express.Re
         return res.status(404).json({ success: false, error: 'Order not found.' });
       }
       const ord = snap.data();
+      if (ord.userId !== authUser.uid && !authUser.isAdmin) {
+        return res.status(403).json({ success: false, error: 'Forbidden: You do not own this order.' });
+      }
       if (ord.status === 'SMS_RECEIVED') {
         return res.status(400).json({ success: false, error: 'SMS was already delivered. Order cannot be cancelled.' });
       }
-      if (ord.status === 'CANCELLED') {
+      if (ord.status === 'CANCELLED' || ord.refunded) {
         return res.json({ success: true, message: 'Order was already cancelled.' });
       }
 
-      // If upstream orderRef exists, tell XtraLogsTools to cancel
       if (ord.orderRef) {
         try {
           await queryXtraLogsTools('cancel', { order_ref: ord.orderRef }, 'POST');
@@ -9619,20 +9660,31 @@ const handleServiceNumber2Request = async (req: express.Request, res: express.Re
 
       const refundUserRef = doc(db, 'users', ord.userId);
       const refundWalletRef = doc(db, 'wallets', ord.userId);
+      let alreadyCancelledInTx = false;
       await runTransaction(db, async (t) => {
+        const liveOrdSnap = await t.get(orderRef);
+        if (!liveOrdSnap.exists()) throw new Error('Order not found.');
+        const liveOrd = liveOrdSnap.data();
+        if (liveOrd.status === 'CANCELLED' || liveOrd.status === 'SMS_RECEIVED' || liveOrd.refunded) {
+          alreadyCancelledInTx = true;
+          return;
+        }
+
         const uDoc = await t.get(refundUserRef);
+        const wDoc = await t.get(refundWalletRef);
         if (uDoc.exists()) {
           const uData = uDoc.data();
-          const rawBal = uData.walletBalance !== undefined ? uData.walletBalance : uData.balance;
-          const bal = typeof rawBal === 'number' ? rawBal : (rawBal ? Number(rawBal) : 0);
-          const newBal = bal + (ord.amount || 0);
+          const uRaw = uData.walletBalance !== undefined ? uData.walletBalance : uData.balance;
+          const wRaw = wDoc.exists() ? (wDoc.data().walletBalance !== undefined ? wDoc.data().walletBalance : wDoc.data().balance) : 0;
+          const bal = Math.max(Number(uRaw) || 0, Number(wRaw) || 0);
+          const newBal = bal + (liveOrd.amount || 0);
           t.update(refundUserRef, {
             walletBalance: newBal,
             balance: newBal,
             updatedAt: new Date().toISOString()
           });
           t.set(refundWalletRef, {
-            userId: ord.userId,
+            userId: liveOrd.userId,
             walletBalance: newBal,
             balance: newBal,
             updatedAt: new Date().toISOString()
@@ -9640,20 +9692,28 @@ const handleServiceNumber2Request = async (req: express.Request, res: express.Re
         }
         t.update(orderRef, {
           status: 'CANCELLED',
+          refunded: true,
           cancelledAt: new Date().toISOString()
         });
       });
 
+      if (alreadyCancelledInTx) {
+        return res.json({ success: true, message: 'Order was already cancelled.' });
+      }
       return res.json({ success: true, provider: 'XtraLogsTools', message: 'Order cancelled and refund credited to wallet.' });
     }
 
     // 8. ORDERS
     if (action === 'orders') {
-      const userId = (req.query.userId || req.body.userId || '').toString();
-      if (!db || !userId) {
+      const authUser = await getVerifiedAuthUser(req.headers.authorization);
+      if (!authUser) {
+        return res.status(401).json({ success: false, error: 'Authentication required.' });
+      }
+      if (!db) {
         return res.json({ success: true, orders: [] });
       }
-      const q = query(collection(db, 'orders_service_number_2'), where('userId', '==', userId));
+      const targetUserId = (authUser.isAdmin && req.query.userId) ? String(req.query.userId) : authUser.uid;
+      const q = query(collection(db, 'orders_service_number_2'), where('userId', '==', targetUserId));
       const snaps = await getDocs(q);
       const ordersList: any[] = [];
       snaps.forEach(docSnap => ordersList.push(docSnap.data()));
@@ -9661,8 +9721,12 @@ const handleServiceNumber2Request = async (req: express.Request, res: express.Re
       return res.json({ success: true, provider: 'XtraLogsTools', orders: ordersList });
     }
 
-    // 9. LIVE BALANCE
+    // 9. LIVE BALANCE (Owner/Admin Only)
     if (action === 'balance' || action === 'provider-balance') {
+      const authUser = await getVerifiedAuthUser(req.headers.authorization);
+      if (!authUser || !authUser.isAdmin) {
+        return res.status(403).json({ success: false, error: 'Forbidden: Owner permission required.' });
+      }
       try {
         const balData = await queryXtraLogsTools('balance');
         return res.json({ success: true, provider: 'XtraLogsTools', ...balData });
@@ -10242,36 +10306,56 @@ const handleSocialBoost2Request = async (req: express.Request, res: express.Resp
     }
 
     if (action === 'order') {
-      const userId = req.body.userId || req.query.userId;
-      const totalCost = Number(req.body.totalCost || req.body.amountNgn || 0);
+      const authUser = await getVerifiedAuthUser(req.headers.authorization);
+      if (!authUser) {
+        return res.status(401).json({ success: false, error: 'Authentication required to place an order.' });
+      }
+      const userId = authUser.uid;
       const serviceId = String(req.body.service || req.body.serviceId || '');
       const link = (req.body.link || req.body.target || req.body.targetUrl || '').toString().trim();
-      const quantity = Number(req.body.quantity || 0);
+      const quantity = Math.round(Number(req.body.quantity || 0));
 
-      if (!userId || !link) {
-        return res.status(400).json({ success: false, error: 'User ID and Link are required.' });
+      if (!link) {
+        return res.status(400).json({ success: false, error: 'Target link is required.' });
       }
 
-      if (!serviceId || quantity <= 0) {
+      if (!serviceId || !Number.isFinite(quantity) || quantity <= 0) {
         return res.status(400).json({ success: false, error: 'Valid service and quantity are required.' });
-      }
-
-      if (totalCost <= 0) {
-        return res.status(400).json({ success: false, error: 'Invalid total order cost.' });
       }
 
       if (!db) {
         return res.status(500).json({ success: false, error: 'Database unavailable.' });
       }
 
+      const catalogSvc = DEFAULT_P2_SOCIAL_SERVICES.find(
+        (s: any) => String(s.id) === serviceId || String(s.service) === serviceId
+      );
+      if (!catalogSvc) {
+        return res.status(404).json({ success: false, error: 'Selected service not found in catalog.' });
+      }
+      const minQty = Number(catalogSvc.min || 10);
+      const maxQty = Number(catalogSvc.max || 1000000000);
+      if (quantity < minQty || quantity > maxQty) {
+        return res.status(400).json({ success: false, error: `Quantity must be between ${minQty.toLocaleString()} and ${maxQty.toLocaleString()}.` });
+      }
+
+      const ratePer1k = Number(catalogSvc.pricePerThousandNgn || catalogSvc.rate || 0);
+      const totalCost = Math.max(1, Math.round((ratePer1k * quantity) / 1000));
+
       const userRef = doc(db, 'users', userId);
-      const userSnap = await getDoc(userRef);
+      const walletRef = doc(db, 'wallets', userId);
+      const [userSnap, walletSnap] = await Promise.all([getDoc(userRef), getDoc(walletRef)]);
       if (!userSnap.exists()) {
         return res.status(404).json({ success: false, error: 'User profile not found.' });
       }
       const userData = userSnap.data();
-      const rawCurrentBal = userData.walletBalance !== undefined ? userData.walletBalance : userData.balance;
-      const currentBalance = typeof rawCurrentBal === 'number' ? rawCurrentBal : (rawCurrentBal ? Number(rawCurrentBal) : 0);
+      const rawUBal = userData.walletBalance !== undefined ? userData.walletBalance : userData.balance;
+      const numUBal = typeof rawUBal === 'number' ? rawUBal : (rawUBal ? Number(rawUBal) : 0);
+      const wData = walletSnap.exists() ? walletSnap.data() : {};
+      const rawWBal = wData.walletBalance !== undefined ? wData.walletBalance : wData.balance;
+      const numWBal = typeof rawWBal === 'number' ? rawWBal : (rawWBal ? Number(rawWBal) : 0);
+      const currentBalance = Math.max(isNaN(numUBal) ? 0 : numUBal, isNaN(numWBal) ? 0 : numWBal);
+
       if (currentBalance < totalCost) {
         return res.status(400).json({
           success: false,
@@ -10311,9 +10395,14 @@ const handleSocialBoost2Request = async (req: express.Request, res: express.Resp
       await runTransaction(db, async (transaction) => {
         const uDoc = await transaction.get(userRef);
         if (!uDoc.exists()) throw new Error('User profile not found.');
+        const wDoc = await transaction.get(walletRef);
         const uData = uDoc.data();
-        const rawBal = uData.walletBalance !== undefined ? uData.walletBalance : uData.balance;
-        const uBal = typeof rawBal === 'number' ? rawBal : (rawBal ? Number(rawBal) : 0);
+        const uRaw = uData.walletBalance !== undefined ? uData.walletBalance : uData.balance;
+        const uNum = typeof uRaw === 'number' ? uRaw : (uRaw ? Number(uRaw) : 0);
+        const wRaw = wDoc.exists() ? (wDoc.data().walletBalance !== undefined ? wDoc.data().walletBalance : wDoc.data().balance) : 0;
+        const wNum = typeof wRaw === 'number' ? wRaw : (wRaw ? Number(wRaw) : 0);
+        const uBal = Math.max(isNaN(uNum) ? 0 : uNum, isNaN(wNum) ? 0 : wNum);
+
         if (uBal < totalCost) {
           throw new Error(`Insufficient wallet balance (₦${uBal.toLocaleString()}). Required: ₦${totalCost.toLocaleString()}`);
         }
@@ -10323,7 +10412,7 @@ const handleSocialBoost2Request = async (req: express.Request, res: express.Resp
           balance: newBal,
           updatedAt: new Date().toISOString()
         });
-        transaction.set(doc(db, 'wallets', userId), {
+        transaction.set(walletRef, {
           userId,
           walletBalance: newBal,
           balance: newBal,
@@ -10335,12 +10424,12 @@ const handleSocialBoost2Request = async (req: express.Request, res: express.Resp
           orderId,
           providerOrderId: upstreamOrderId,
           userId,
-          userEmail: req.body.userEmail || userData.email || '',
+          userEmail: userData.email || authUser.email || '',
           provider: 'EstraLog Tools',
           service: serviceId,
-          serviceName: req.body.serviceName || `Service #${serviceId}`,
-          category: req.body.category || 'Growth',
-          platform: req.body.platform || 'Other',
+          serviceName: catalogSvc.name || `Service #${serviceId}`,
+          category: catalogSvc.category || 'Growth',
+          platform: catalogSvc.platform || 'Other',
           link,
           quantity,
           charge: totalCost,
@@ -10353,12 +10442,11 @@ const handleSocialBoost2Request = async (req: express.Request, res: express.Resp
         };
         transaction.set(orderDocRef, orderData2);
 
-        // Record in purchases and wallet_transactions
         const pRef = doc(db, 'purchases', orderId);
         transaction.set(pRef, {
           id: orderId,
           listingId: orderId,
-          listingTitle: `Social Boost: ${req.body.serviceName || `Service #${serviceId}`} (${quantity.toLocaleString()} units)`,
+          listingTitle: `Social Boost: ${catalogSvc.name || `Service #${serviceId}`} (${quantity.toLocaleString()} units)`,
           category: 'social_boost',
           type: 'social_boost',
           transactionCategory: 'social_boost',
@@ -10366,7 +10454,7 @@ const handleSocialBoost2Request = async (req: express.Request, res: express.Resp
           paidAmount: totalCost,
           currency: 'NGN',
           buyerId: userId,
-          buyerEmail: req.body.userEmail || userData.email || '',
+          buyerEmail: userData.email || authUser.email || '',
           sellerId: 'estralog-service',
           sellerName: 'ZENET Social Boost (Server 2)',
           status: 'in_progress',
@@ -10380,14 +10468,14 @@ const handleSocialBoost2Request = async (req: express.Request, res: express.Resp
         transaction.set(txDocRef, {
           id: orderId,
           userId,
-          userEmail: req.body.userEmail || userData.email || '',
+          userEmail: userData.email || authUser.email || '',
           amount: totalCost,
           type: 'purchase',
           category: 'social_boost',
           transactionCategory: 'social_boost',
           method: 'wallet',
           status: 'successful',
-          description: `Social Boost (Server 2): ${req.body.serviceName || `Service #${serviceId}`} (${quantity.toLocaleString()} units)`,
+          description: `Social Boost (Server 2): ${catalogSvc.name || `Service #${serviceId}`} (${quantity.toLocaleString()} units)`,
           date: new Date().toISOString(),
           createdAt: new Date().toISOString()
         });
@@ -10405,6 +10493,10 @@ const handleSocialBoost2Request = async (req: express.Request, res: express.Resp
     }
 
     if (action === 'status') {
+      const authUser = await getVerifiedAuthUser(req.headers.authorization);
+      if (!authUser) {
+        return res.status(401).json({ success: false, error: 'Authentication required.' });
+      }
       const orderId = (req.query.orderId || req.body.orderId || '').toString();
       if (!orderId || !db) {
         return res.status(400).json({ success: false, error: 'Order ID required.' });
@@ -10415,6 +10507,9 @@ const handleSocialBoost2Request = async (req: express.Request, res: express.Resp
         return res.status(404).json({ success: false, error: 'Order not found.' });
       }
       const orderData = snap.data();
+      if (orderData.userId !== authUser.uid && !authUser.isAdmin) {
+        return res.status(403).json({ success: false, error: 'Forbidden: You do not own this order.' });
+      }
       const { apiKey } = getXtraLogsToolsConfig();
       if (orderData.providerOrderId && apiKey) {
         try {
@@ -10435,12 +10530,15 @@ const handleSocialBoost2Request = async (req: express.Request, res: express.Resp
     }
 
     if (action === 'orders') {
-      const userId = (req.query.userId || req.body.userId || '').toString();
-      const isAll = req.query.all === 'true';
+      const authUser = await getVerifiedAuthUser(req.headers.authorization);
+      if (!authUser) {
+        return res.status(401).json({ success: false, error: 'Authentication required.' });
+      }
+      const isAll = req.query.all === 'true' && authUser.isAdmin;
       if (!db) {
         return res.json({ success: true, orders: [] });
       }
-      const q = isAll ? query(collection(db, 'orders_social_boost_2')) : query(collection(db, 'orders_social_boost_2'), where('userId', '==', userId));
+      const q = isAll ? query(collection(db, 'orders_social_boost_2')) : query(collection(db, 'orders_social_boost_2'), where('userId', '==', authUser.uid));
       const snaps = await getDocs(q);
       const list: any[] = [];
       snaps.forEach(d => list.push(d.data()));
@@ -10450,6 +10548,10 @@ const handleSocialBoost2Request = async (req: express.Request, res: express.Resp
 
     if (action === 'pricing-settings') {
       if (req.method === 'POST') {
+        const authUser = await getVerifiedAuthUser(req.headers.authorization);
+        if (!authUser || !authUser.isAdmin) {
+          return res.status(403).json({ success: false, error: 'Forbidden: Owner permission required.' });
+        }
         if (!db) return res.status(500).json({ success: false, error: 'DB unavailable' });
         await setDoc(doc(db, 'settings', 'social_boost_2_pricing'), {
           profitMarginPercent: Number(req.body.profitMarginPercent || 35),
@@ -10513,9 +10615,15 @@ async function startServer() {
 
   if (process.env.NODE_ENV === 'production' && distIndexExists) {
     app.use(express.static(distPath, {
-      maxAge: '1d',
+      index: false,
+      maxAge: '1y',
+      immutable: true,
       setHeaders: (res, filePath) => {
-        if (filePath.endsWith('.js') || filePath.endsWith('.mjs')) {
+        if (filePath.endsWith('index.html')) {
+          res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate, max-age=0');
+          res.setHeader('Pragma', 'no-cache');
+          res.setHeader('Expires', '0');
+        } else if (filePath.endsWith('.js') || filePath.endsWith('.mjs')) {
           res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
         } else if (filePath.endsWith('.css')) {
           res.setHeader('Content-Type', 'text/css; charset=utf-8');
@@ -10526,7 +10634,10 @@ async function startServer() {
     app.get(['/assets/*', '/*.js', '/*.mjs', '/*.css'], (req, res) => {
       res.status(404).type('text/plain').send('Asset not found');
     });
-    app.get('*', (req, res) => {
+    app.get('*', (_req, res) => {
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate, max-age=0');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
       res.sendFile(path.join(distPath, 'index.html'));
     });
   } else {

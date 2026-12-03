@@ -1,4 +1,4 @@
-import { getDb, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, runTransaction } from './_firebase';
+import { getDb, ensureServerAuthenticated, parseAndVerifyToken, isAuthorizedOwnerEmail, isAuthorizedOwnerUid, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, runTransaction } from './_firebase';
 import { getEstraLogConfig, queryEstraLog } from './_estralog';
 
 const CORS_HEADERS = {
@@ -287,6 +287,22 @@ export const handler = async (event: any) => {
 
   const { apiKey } = getEstraLogConfig();
   const db = getDb();
+  const authHeader = event.headers?.authorization || event.headers?.Authorization;
+  const verifiedUser = await parseAndVerifyToken(authHeader);
+
+  const checkIsAdminOrOwner = async (): Promise<boolean> => {
+    if (!verifiedUser) return false;
+    if (isAuthorizedOwnerEmail(verifiedUser.email) || isAuthorizedOwnerUid(verifiedUser.uid)) return true;
+    if (!db) return false;
+    try {
+      const uSnap = await getDoc(doc(db, 'users', verifiedUser.uid));
+      if (uSnap.exists()) {
+        const uD = uSnap.data();
+        return isAuthorizedOwnerEmail(uD.email) || isAuthorizedOwnerUid(uD.uid) || uD.role === 'owner' || uD.role === 'admin';
+      }
+    } catch {}
+    return false;
+  };
 
   try {
     // 1. GET SERVICES
@@ -333,19 +349,17 @@ export const handler = async (event: any) => {
 
     // 2. PLACE ORDER
     if (action === 'order') {
-      const userId = body.userId || queryParams.userId;
-      const totalCost = Number(body.totalCost || body.amountNgn || 0);
-      const serviceId = String(body.service || body.serviceId || '');
-      const link = (body.link || body.target || body.targetUrl || '').toString().trim();
-      const quantity = Number(body.quantity || 0);
-
-      if (!userId) {
+      if (!verifiedUser) {
         return {
-          statusCode: 400,
+          statusCode: 401,
           headers: CORS_HEADERS,
-          body: JSON.stringify({ success: false, error: 'User ID is required to place an order.' })
+          body: JSON.stringify({ success: false, error: 'Authentication required to place an order.' })
         };
       }
+      const userId = verifiedUser.uid;
+      const serviceId = String(body.service || body.serviceId || '');
+      const link = (body.link || body.target || body.targetUrl || '').toString().trim();
+      const quantity = Math.round(Number(body.quantity || 0));
 
       if (!link) {
         return {
@@ -363,14 +377,6 @@ export const handler = async (event: any) => {
         };
       }
 
-      if (totalCost <= 0) {
-        return {
-          statusCode: 400,
-          headers: CORS_HEADERS,
-          body: JSON.stringify({ success: false, error: 'Invalid total order cost.' })
-        };
-      }
-
       if (!db) {
         return {
           statusCode: 500,
@@ -379,7 +385,42 @@ export const handler = async (event: any) => {
         };
       }
 
+      await ensureServerAuthenticated();
+      // Server-side authoritative pricing lookup (never trust client body.totalCost)
+      let catalogServices = [...DEFAULT_PROVIDER2_SERVICES];
+      try {
+        const customServicesSnap = await getDocs(collection(db, 'social_boost_2_services'));
+        if (!customServicesSnap.empty) {
+          const list: any[] = [];
+          customServicesSnap.forEach(d => list.push(d.data()));
+          if (list.length > 0) catalogServices = list;
+        }
+      } catch {}
+
+      const matchedService = catalogServices.find(s => String(s.id) === serviceId || String(s.service) === serviceId);
+      if (!matchedService) {
+        return {
+          statusCode: 404,
+          headers: CORS_HEADERS,
+          body: JSON.stringify({ success: false, error: `Service "${serviceId}" not found.` })
+        };
+      }
+
+      const svcMin = Number(matchedService.min || 50);
+      const svcMax = Number(matchedService.max || 500000);
+      if (quantity < svcMin || quantity > svcMax) {
+        return {
+          statusCode: 400,
+          headers: CORS_HEADERS,
+          body: JSON.stringify({ success: false, error: `Quantity must be between ${svcMin.toLocaleString()} and ${svcMax.toLocaleString()}.` })
+        };
+      }
+
+      const ratePer1000 = Number(matchedService.pricePerThousandNgn ?? matchedService.rate ?? 0);
+      const totalCost = Math.max(1, Math.round((ratePer1000 * quantity) / 1000));
+
       const userRef = doc(db, 'users', userId);
+      const walletRef = doc(db, 'wallets', userId);
       const userDoc = await getDoc(userRef);
       if (!userDoc.exists()) {
         return {
@@ -390,7 +431,7 @@ export const handler = async (event: any) => {
       }
 
       const userData = userDoc.data();
-      const currentBalance = userData.walletBalance || 0;
+      const currentBalance = Math.max(Number(userData.walletBalance || 0), Number(userData.balance || 0));
       if (currentBalance < totalCost) {
         return {
           statusCode: 400,
@@ -434,39 +475,51 @@ export const handler = async (event: any) => {
       }
 
       const orderId = `SB2-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`;
+      const nowIso = new Date().toISOString();
 
       // Execute atomic wallet deduction and order registration
       await runTransaction(db, async (transaction) => {
         const uSnap = await transaction.get(userRef);
+        const wSnap = await transaction.get(walletRef);
         if (!uSnap.exists()) throw new Error('User profile not found.');
-        const uBal = uSnap.data().walletBalance || 0;
+        const uD = uSnap.data();
+        const wD = wSnap.exists() ? wSnap.data() : {};
+        const uBal = Math.max(Number(uD.walletBalance || 0), Number(uD.balance || 0), Number(wD.walletBalance || 0), Number(wD.balance || 0));
         if (uBal < totalCost) {
           throw new Error(`Insufficient wallet balance (₦${uBal.toLocaleString()}). Required: ₦${totalCost.toLocaleString()}`);
         }
 
+        const newBal = uBal - totalCost;
         transaction.update(userRef, {
-          walletBalance: uBal - totalCost,
-          updatedAt: new Date().toISOString()
+          walletBalance: newBal,
+          balance: newBal,
+          updatedAt: nowIso
         });
+        transaction.set(walletRef, {
+          userId,
+          walletBalance: newBal,
+          balance: newBal,
+          updatedAt: nowIso
+        }, { merge: true });
 
         const orderDocRef = doc(db, 'orders_social_boost_2', orderId);
         const orderRecord = {
           orderId,
           providerOrderId: upstreamOrderId,
           userId,
-          userEmail: body.userEmail || userData.email || '',
+          userEmail: verifiedUser.email || userData.email || '',
           provider: 'EstraLog Tools',
           service: serviceId,
-          serviceName: body.serviceName || `Service #${serviceId}`,
-          category: body.category || 'Growth',
-          platform: body.platform || 'Other',
+          serviceName: matchedService.name || `Service #${serviceId}`,
+          category: matchedService.category || 'Growth',
+          platform: matchedService.platform || 'Other',
           link,
           quantity,
           charge: totalCost,
           status: 'Processing',
           startCount: 0,
           remains: quantity,
-          createdAt: new Date().toISOString()
+          createdAt: nowIso
         };
 
         transaction.set(orderDocRef, orderRecord);
@@ -491,6 +544,13 @@ export const handler = async (event: any) => {
 
     // 3. GET ORDER STATUS
     if (action === 'status') {
+      if (!verifiedUser) {
+        return {
+          statusCode: 401,
+          headers: CORS_HEADERS,
+          body: JSON.stringify({ success: false, error: 'Authentication required.' })
+        };
+      }
       const orderId = queryParams.orderId || body.orderId;
       if (!orderId || !db) {
         return {
@@ -511,6 +571,14 @@ export const handler = async (event: any) => {
       }
 
       const orderData = snap.data();
+      const isAdmin = await checkIsAdminOrOwner();
+      if (orderData.userId !== verifiedUser.uid && !isAdmin) {
+        return {
+          statusCode: 403,
+          headers: CORS_HEADERS,
+          body: JSON.stringify({ success: false, error: 'Forbidden: You do not own this order.' })
+        };
+      }
 
       // Check live upstream status if providerOrderId exists
       if (orderData.providerOrderId && apiKey) {
@@ -543,8 +611,18 @@ export const handler = async (event: any) => {
 
     // 4. LIST USER ORDERS
     if (action === 'orders') {
-      const userId = queryParams.userId || body.userId;
-      const isAll = queryParams.all === 'true';
+      if (!verifiedUser) {
+        return {
+          statusCode: 401,
+          headers: CORS_HEADERS,
+          body: JSON.stringify({ success: false, error: 'Authentication required.' })
+        };
+      }
+      const isAdmin = await checkIsAdminOrOwner();
+      const userId = isAdmin && (queryParams.userId || body.userId)
+        ? (queryParams.userId || body.userId)
+        : verifiedUser.uid;
+      const isAll = isAdmin && queryParams.all === 'true';
 
       if (!db) {
         return {
@@ -557,14 +635,8 @@ export const handler = async (event: any) => {
       let q;
       if (isAll) {
         q = query(collection(db, 'orders_social_boost_2'));
-      } else if (userId) {
-        q = query(collection(db, 'orders_social_boost_2'), where('userId', '==', userId));
       } else {
-        return {
-          statusCode: 200,
-          headers: CORS_HEADERS,
-          body: JSON.stringify({ success: true, orders: [] })
-        };
+        q = query(collection(db, 'orders_social_boost_2'), where('userId', '==', userId));
       }
 
       const snaps = await getDocs(q);
@@ -589,9 +661,18 @@ export const handler = async (event: any) => {
     // 5. OWNER PRICING SETTINGS
     if (action === 'pricing-settings') {
       if (event.httpMethod === 'POST') {
+        const isAdmin = await checkIsAdminOrOwner();
+        if (!isAdmin) {
+          return {
+            statusCode: 403,
+            headers: CORS_HEADERS,
+            body: JSON.stringify({ success: false, error: 'Forbidden: Owner/Admin permission required.' })
+          };
+        }
         if (!db) {
           return { statusCode: 500, headers: CORS_HEADERS, body: JSON.stringify({ success: false, error: 'DB unavailable' }) };
         }
+        await ensureServerAuthenticated();
         await setDoc(doc(db, 'settings', 'social_boost_2_pricing'), {
           profitMarginPercent: Number(body.profitMarginPercent || 35),
           usdToNgnRate: Number(body.usdToNgnRate || 1550),

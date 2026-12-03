@@ -310,6 +310,7 @@ export interface WalletTransaction {
   amount: number;
   description: string;
   date: string;
+  createdAt?: string;
   status: 'completed' | 'pending' | 'failed';
   reference?: string;
   channel?: string;

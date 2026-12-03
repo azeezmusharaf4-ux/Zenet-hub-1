@@ -1,3 +1,5 @@
+import { parseAndVerifyToken, getDb, ensureServerAuthenticated, doc, getDoc } from './_firebase';
+
 export const handler = async (event: any) => {
   const headers = {
     'Access-Control-Allow-Origin': '*',
@@ -19,6 +21,16 @@ export const handler = async (event: any) => {
   }
 
   try {
+    const authHeader = event.headers?.authorization || event.headers?.Authorization;
+    const verifiedUser = await parseAndVerifyToken(authHeader);
+    if (!verifiedUser) {
+      return {
+        statusCode: 401,
+        headers,
+        body: JSON.stringify({ success: false, error: 'Authentication required to initialize payment.' })
+      };
+    }
+
     const rawSecretKey = process.env.PAYSTACK_SECRET_KEY || process.env.PAYSTACK_SECRET || process.env.PAYSTACK_KEY || '';
     const paystackSecretKey = rawSecretKey ? rawSecretKey.trim().replace(/^['"`]|['"`]$/g, '').trim() : '';
 
@@ -53,18 +65,60 @@ export const handler = async (event: any) => {
       payload = {};
     }
 
-    const { listingId, listingTitle, priceNaira, buyerEmail, currency, callbackUrl, userId, isWalletFunding } = payload;
+    const { listingId, listingTitle, priceNaira, buyerEmail, currency, callbackUrl, isWalletFunding } = payload;
 
-    if (!priceNaira || !buyerEmail) {
+    const reqCurrency = String(currency || 'NGN').toUpperCase();
+    if (reqCurrency !== 'NGN') {
       return {
         statusCode: 400,
         headers,
-        body: JSON.stringify({ error: 'Price and buyer email are required' })
+        body: JSON.stringify({ success: false, error: 'Only NGN currency is supported.' })
+      };
+    }
+
+    let authoritativePriceNaira = Number(priceNaira);
+    const isLogProduct = !isWalletFunding && listingId && listingId !== 'WALLET_FUNDING';
+
+    if (isLogProduct) {
+      await ensureServerAuthenticated();
+      const db = getDb();
+      if (!db) {
+        return {
+          statusCode: 500,
+          headers,
+          body: JSON.stringify({ success: false, error: 'Database unavailable.' })
+        };
+      }
+      const listingSnap = await getDoc(doc(db, 'listings', String(listingId)));
+      if (!listingSnap.exists()) {
+        return {
+          statusCode: 404,
+          headers,
+          body: JSON.stringify({ success: false, error: 'Listing not found.' })
+        };
+      }
+      authoritativePriceNaira = Number(listingSnap.data().price || 0);
+    }
+
+    if (!authoritativePriceNaira || isNaN(authoritativePriceNaira) || authoritativePriceNaira < 100) {
+      return {
+        statusCode: 400,
+        headers,
+        body: JSON.stringify({ success: false, error: 'Valid amount (minimum ₦100) is required' })
+      };
+    }
+
+    const effectiveEmail = (verifiedUser.email || buyerEmail || '').trim().toLowerCase();
+    if (!effectiveEmail) {
+      return {
+        statusCode: 400,
+        headers,
+        body: JSON.stringify({ success: false, error: 'Verified user email is required' })
       };
     }
 
     const reference = `PST_${Date.now()}_${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
-    const amountInKobo = Math.round(Number(priceNaira) * 100);
+    const amountInKobo = Math.round(authoritativePriceNaira * 100);
 
     const paystackRes = await fetch('https://api.paystack.co/transaction/initialize', {
       method: 'POST',
@@ -73,19 +127,19 @@ export const handler = async (event: any) => {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        email: buyerEmail,
+        email: effectiveEmail,
         amount: amountInKobo,
-        currency: currency || 'NGN',
+        currency: 'NGN',
         reference: reference,
         callback_url: callbackUrl,
         metadata: {
-          userId: userId || '',
+          userId: verifiedUser.uid,
           isWalletFunding: Boolean(isWalletFunding),
-          expectedAmountNaira: Number(priceNaira),
+          expectedAmountNaira: authoritativePriceNaira,
           expectedAmountKobo: amountInKobo,
           listingId: listingId || 'WALLET_FUNDING',
           listingTitle: listingTitle || 'Wallet Funding Deposit',
-          buyerEmail
+          buyerEmail: effectiveEmail
         }
       })
     });

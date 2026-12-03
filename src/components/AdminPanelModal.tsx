@@ -1585,6 +1585,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
     setRoleChangeSuccessMessage(null);
     try {
       const token = user ? await getSafeIdToken(user) : null;
+      const ownerEmail = (user?.email || userProfile?.email || '').trim().toLowerCase();
       const targetUid = targetUser.uid || (targetUser as any).id;
       if (!targetUid) {
         throw new Error('Target user identifier is missing.');
@@ -1598,7 +1599,6 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
           ...(token ? { Authorization: `Bearer ${token}` } : {})
         },
         body: JSON.stringify({
-          callerEmail: ownerEmail,
           targetUid,
           newRole
         })

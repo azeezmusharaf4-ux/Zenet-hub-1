@@ -1,4 +1,4 @@
-import { getDb, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, parseAndVerifyToken } from './_firebase';
+import { getDb, ensureServerAuthenticated, doc, getDoc, setDoc, collection, query, where, getDocs, runTransaction, parseAndVerifyToken, isAuthorizedOwnerEmail, isAuthorizedOwnerUid } from './_firebase';
 import { sendWalletDepositSuccessEmail, sendWalletTransactionSuccessEmail } from '../../src/server/emailService';
 
 export const handler = async (event: any) => {
@@ -15,7 +15,7 @@ export const handler = async (event: any) => {
 
   try {
     const authHeader = event.headers?.authorization || event.headers?.Authorization;
-    const verifiedUser = parseAndVerifyToken(authHeader);
+    const verifiedUser = await parseAndVerifyToken(authHeader);
 
     let body: any = {};
     if (typeof event.body === 'string') {
@@ -34,7 +34,9 @@ export const handler = async (event: any) => {
     const amount = body.amount !== undefined ? body.amount : event.queryStringParameters?.amount;
     const reason = (body.reason || event.queryStringParameters?.reason || 'Manual Admin Wallet Balance Override').trim();
 
-    const isAuthorizedOwner = verifiedUser && (verifiedUser.email || '').trim().toLowerCase() === 'azeezmusharaf4@gmail.com';
+    const isAuthorizedOwner = Boolean(
+      verifiedUser && (isAuthorizedOwnerEmail(verifiedUser.email) || isAuthorizedOwnerUid(verifiedUser.uid))
+    );
 
     if (!isAuthorizedOwner) {
       return {
@@ -42,7 +44,7 @@ export const handler = async (event: any) => {
         headers,
         body: JSON.stringify({
           success: false,
-          error: 'Forbidden: Access Denied. Only the authenticated Owner (Azeezmusharaf4@gmail.com) is authorized to access the Admin Wallet Override tool.'
+          error: 'Forbidden: Access Denied. Only an authenticated Owner is authorized to access the Admin Wallet Override tool.'
         })
       };
     }
@@ -81,6 +83,7 @@ export const handler = async (event: any) => {
       };
     }
 
+    await ensureServerAuthenticated();
     const db = getDb();
     if (!db) {
       return {
@@ -125,55 +128,79 @@ export const handler = async (event: any) => {
       };
     }
 
-    const previousBalance = Number(targetUserData?.walletBalance) || 0;
-    let newBalance = previousBalance;
-
-    if (action === 'set') {
-      newBalance = numericAmount;
-    } else if (action === 'add') {
-      newBalance = previousBalance + numericAmount;
-    } else if (action === 'deduct') {
-      newBalance = Math.max(0, previousBalance - numericAmount);
-    }
-
     const userDocRef = doc(db, 'users', resolvedUid);
+    const walletDocRef = doc(db, 'wallets', resolvedUid);
     const resolvedEmail = targetUserData?.email || targetEmail || '';
-
-    if (targetUserData) {
-      await updateDoc(userDocRef, {
-        walletBalance: newBalance,
-        lastWalletOverrideAt: new Date().toISOString(),
-        lastWalletOverrideBy: 'Azeezmusharaf4@gmail.com'
-      });
-    } else {
-      await setDoc(userDocRef, {
-        uid: resolvedUid,
-        walletBalance: newBalance,
-        email: resolvedEmail,
-        createdAt: new Date().toISOString(),
-        lastWalletOverrideAt: new Date().toISOString(),
-        lastWalletOverrideBy: 'Azeezmusharaf4@gmail.com'
-      }, { merge: true });
-    }
-
+    const adminActorEmail = verifiedUser!.email || 'owner';
     const txId = `OVERRIDE_${Date.now()}_${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
     const txDocRef = doc(db, 'wallet_transactions', txId);
 
-    await setDoc(txDocRef, {
-      id: txId,
-      userId: resolvedUid,
-      userEmail: resolvedEmail,
-      amount: Math.abs(newBalance - previousBalance),
-      previousBalance,
-      newBalance,
-      action,
-      type: action === 'deduct' ? 'deduction' : 'deposit',
-      method: 'admin_wallet_override',
-      status: 'successful',
-      adminEmail: 'Azeezmusharaf4@gmail.com',
-      reason: reason || 'Manual Admin Wallet Balance Override',
-      date: new Date().toISOString(),
-      createdAt: new Date().toISOString()
+    let previousBalance = 0;
+    let newBalance = 0;
+
+    await runTransaction(db, async (tx) => {
+      const uSnap = await tx.get(userDocRef);
+      const wSnap = await tx.get(walletDocRef);
+      const uD = uSnap.exists() ? uSnap.data() : {};
+      const wD = wSnap.exists() ? wSnap.data() : {};
+      const uBal = Number(uD.walletBalance ?? uD.balance ?? 0);
+      const wBal = Number(wD.walletBalance ?? wD.balance ?? 0);
+      previousBalance = Math.max(uBal, wBal);
+
+      if (action === 'set') {
+        newBalance = numericAmount;
+      } else if (action === 'add') {
+        newBalance = previousBalance + numericAmount;
+      } else if (action === 'deduct') {
+        newBalance = Math.max(0, previousBalance - numericAmount);
+      }
+
+      const nowIso = new Date().toISOString();
+      if (uSnap.exists()) {
+        tx.update(userDocRef, {
+          walletBalance: newBalance,
+          balance: newBalance,
+          lastWalletOverrideAt: nowIso,
+          lastWalletOverrideBy: adminActorEmail,
+          updatedAt: nowIso
+        });
+      } else {
+        tx.set(userDocRef, {
+          uid: resolvedUid,
+          walletBalance: newBalance,
+          balance: newBalance,
+          email: resolvedEmail,
+          createdAt: nowIso,
+          lastWalletOverrideAt: nowIso,
+          lastWalletOverrideBy: adminActorEmail,
+          updatedAt: nowIso
+        }, { merge: true });
+      }
+
+      tx.set(walletDocRef, {
+        userId: resolvedUid,
+        userEmail: resolvedEmail,
+        walletBalance: newBalance,
+        balance: newBalance,
+        updatedAt: nowIso
+      }, { merge: true });
+
+      tx.set(txDocRef, {
+        id: txId,
+        userId: resolvedUid,
+        userEmail: resolvedEmail,
+        amount: Math.abs(newBalance - previousBalance),
+        previousBalance,
+        newBalance,
+        action,
+        type: action === 'deduct' ? 'deduction' : 'deposit',
+        method: 'admin_wallet_override',
+        status: 'successful',
+        adminEmail: adminActorEmail,
+        reason: reason || 'Manual Admin Wallet Balance Override',
+        date: nowIso,
+        createdAt: nowIso
+      });
     });
 
     // Asynchronously dispatch email notification to user if email is known

@@ -222,7 +222,7 @@ html:not(.dark) .bg-\[\#100720\],
 html:not(.dark) .bg-slate-900 {
   background-color: #FFFFFF !important;
   color: #0F172A !important;
-  border-color: #F3E8FF !important;
+  border-color: #EDE9FE !important;
   box-shadow: 0 1px 3px 0 rgba(124, 58, 237, 0.04), 0 1px 2px -1px rgba(124, 58, 237, 0.04) !important;
 }
 
@@ -248,13 +248,158 @@ html:not(.dark) .bg-\[\#211145\],
 html:not(.dark) .bg-slate-800 {
   background-color: #FAF5FF !important;
   color: #0F172A !important;
-  border-color: #E9D5FF !important;
+  border-color: #EDE9FE !important;
 }
 
-html:not(.dark) [class*="border-\[\#"],
+/* Light Theme: Override only dark legacy borders (leaving purple, emerald & amber accents intact) */
+html:not(.dark) .border-\[\#171827\],
+html:not(.dark) .border-\[\#130a24\],
+html:not(.dark) .border-\[\#150c2a\],
+html:not(.dark) .border-\[\#180e30\],
+html:not(.dark) .border-\[\#190d33\],
+html:not(.dark) .border-\[\#180c33\],
+html:not(.dark) .border-\[\#120826\],
+html:not(.dark) .border-\[\#0e061e\],
+html:not(.dark) .border-\[\#0c051f\],
+html:not(.dark) .border-\[\#1c0e3b\],
+html:not(.dark) .border-\[\#1a0e35\],
+html:not(.dark) .border-\[\#140a27\],
+html:not(.dark) .border-\[\#170c2e\],
+html:not(.dark) .border-\[\#100720\],
+html:not(.dark) .border-\[\#24114f\],
+html:not(.dark) .border-\[\#211145\],
 html:not(.dark) .border-slate-800,
 html:not(.dark) .border-slate-700 {
-  border-color: #E9D5FF !important;
+  border-color: #EDE9FE !important;
+}
+
+/* =========================================================
+   ZENET HUB LUXURY PURPLE UNIFIED SYSTEM (LIGHT THEME)
+   Radiant Royal Violet, Soft Lavender Surfaces & Glowing Shadows
+   ========================================================= */
+
+/* Primary Brand Backgrounds & Actions */
+html:not(.dark) .bg-\[\#5B4DF5\],
+html:not(.dark) .bg-\[\#5c5cf6\],
+html:not(.dark) .bg-\[\#4839EB\],
+html:not(.dark) .bg-\[\#4838EE\],
+html:not(.dark) .bg-\[\#4338CA\],
+html:not(.dark) .bg-\[\#6557F6\],
+html:not(.dark) .bg-\[\#7546F8\] {
+  background-color: #7C3AED !important;
+}
+
+html:not(.dark) button.bg-\[\#5B4DF5\],
+html:not(.dark) button.bg-\[\#5c5cf6\],
+html:not(.dark) button.bg-\[\#4839EB\],
+html:not(.dark) button.bg-\[\#4838EE\],
+html:not(.dark) button.bg-\[\#7C3AED\],
+html:not(.dark) button.bg-purple-600 {
+  background: linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 3px 12px -1px rgba(124, 58, 237, 0.28) !important;
+}
+
+html:not(.dark) button.bg-\[\#5B4DF5\]:hover,
+html:not(.dark) button.bg-\[\#5c5cf6\]:hover,
+html:not(.dark) button.bg-\[\#4839EB\]:hover,
+html:not(.dark) button.bg-\[\#4838EE\]:hover,
+html:not(.dark) button.bg-\[\#7C3AED\]:hover,
+html:not(.dark) button.bg-purple-600:hover,
+html:not(.dark) .hover\:bg-\[\#4839EB\]:hover,
+html:not(.dark) .hover\:bg-\[\#6D28D9\]:hover,
+html:not(.dark) .hover\:bg-\[\#4338CA\]:hover,
+html:not(.dark) .hover\:bg-\[\#4d4df0\]:hover {
+  background: linear-gradient(135deg, #6D28D9 0%, #5B21B6 100%) !important;
+  box-shadow: 0 6px 18px -2px rgba(124, 58, 237, 0.38) !important;
+}
+
+/* Primary Brand Text Colors */
+html:not(.dark) .text-\[\#5B4DF5\],
+html:not(.dark) .text-\[\#5c5cf6\],
+html:not(.dark) .text-\[\#4839EB\],
+html:not(.dark) .text-\[\#4838EE\],
+html:not(.dark) .text-\[\#4338CA\] {
+  color: #7C3AED !important;
+}
+
+html:not(.dark) .hover\:text-\[\#5B4DF5\]:hover,
+html:not(.dark) .hover\:text-\[\#5c5cf6\]:hover,
+html:not(.dark) .hover\:text-\[\#4839EB\]:hover,
+html:not(.dark) .hover\:text-\[\#4338CA\]:hover {
+  color: #6D28D9 !important;
+}
+
+/* Primary Brand Borders */
+html:not(.dark) .border-\[\#5B4DF5\],
+html:not(.dark) .border-\[\#5c5cf6\],
+html:not(.dark) .border-\[\#4839EB\] {
+  border-color: #7C3AED !important;
+}
+
+html:not(.dark) .hover\:border-\[\#5B4DF5\]:hover,
+html:not(.dark) .hover\:border-\[\#7C3AED\]:hover {
+  border-color: #7C3AED !important;
+}
+
+/* Primary SVG Fill */
+html:not(.dark) .fill-\[\#5B4DF5\],
+html:not(.dark) .fill-\[\#5c5cf6\] {
+  fill: #7C3AED !important;
+}
+
+/* Focus and Active Rings */
+html:not(.dark) .focus\:border-\[\#5B4DF5\]:focus,
+html:not(.dark) .focus\:border-\[\#5c5cf6\]:focus {
+  border-color: #7C3AED !important;
+}
+
+/* Soft Lavender Badge & Icon Container Backgrounds */
+html:not(.dark) .bg-\[\#EDE9FE\],
+html:not(.dark) .bg-\[\#F5F3FF\],
+html:not(.dark) .bg-\[\#F8F7FD\],
+html:not(.dark) .bg-\[\#FAF8FE\],
+html:not(.dark) .bg-\[\#F1EEF9\] {
+  background-color: #FAF5FF !important;
+  border-color: #EDE9FE !important;
+}
+
+/* Product Cards & Containers (Crisp White + Elegant Hairline Lavender Border + Soft Elevated Shadow) */
+html:not(.dark) .listing-card,
+html:not(.dark) [class*="ListingCard"] {
+  background-color: #FFFFFF !important;
+  border-color: #EDE9FE !important;
+  box-shadow: 0 1px 3px 0 rgba(124, 58, 237, 0.04), 0 4px 12px -2px rgba(124, 58, 237, 0.05) !important;
+}
+
+html:not(.dark) .listing-card:hover,
+html:not(.dark) [class*="ListingCard"]:hover {
+  border-color: #7C3AED !important;
+  box-shadow: 0 8px 24px -4px rgba(124, 58, 237, 0.14), 0 2px 6px -1px rgba(15, 23, 42, 0.04) !important;
+}
+
+/* Soft Hover for List Items and Secondary Buttons */
+html:not(.dark) .hover\:bg-\[\#FAF9FF\]:hover,
+html:not(.dark) .hover\:bg-\[\#F8F7FD\]:hover,
+html:not(.dark) .hover\:bg-\[\#F5F3FF\]:hover,
+html:not(.dark) .hover\:bg-\[\#F3EEFF\]:hover,
+html:not(.dark) .hover\:bg-\[\#F2EFFC\]:hover {
+  background-color: #F5F0FF !important;
+}
+
+/* Mobile Bottom Navigation Bar (Light Mode) */
+html:not(.dark) #zenet-mobile-bottom-nav {
+  background-color: rgba(255, 255, 255, 0.97) !important;
+  border-top-color: #EDE9FE !important;
+  box-shadow: 0 -4px 20px rgba(124, 58, 237, 0.06) !important;
+}
+
+html:not(.dark) #zenet-mobile-bottom-nav button.bg-\[\#5B4DF5\],
+html:not(.dark) #zenet-mobile-bottom-nav button.bg-\[\#7C3AED\],
+html:not(.dark) #zenet-mobile-bottom-nav button[class*="bg-purple"] {
+  background: linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 3px 12px -1px rgba(124, 58, 237, 0.35) !important;
 }
 
 html:not(.dark) .text-white:not(button *):not(a *):not(.badge-text):not([class*="bg-"]):not([class*="from-"]):not([class*="to-"]) {

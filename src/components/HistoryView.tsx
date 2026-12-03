@@ -26,6 +26,7 @@ import {
 import { PurchaseRecord, UserProfile, ActiveAppView } from '../types';
 import { db } from '../lib/firebase';
 import { collection, query, where, getDocs, orderBy } from 'firebase/firestore';
+import { parseTxTimestamp } from '../utils/date';
 import { isValidOtpCode, resolveCountryInfo } from '../utils/api';
 import AccountCredentialsCard from './AccountCredentialsCard';
 import { copyToClipboard } from '../utils/clipboard';
@@ -236,14 +237,14 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       }
     }
 
-    return combined.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    return combined.sort((a, b) => parseTxTimestamp(b.createdAt) - parseTxTimestamp(a.createdAt));
   }, [purchases, apiNumberOrders]);
 
   // 2. Log Account Orders (ONLY Log Accounts)
   const logOrders = useMemo(() => {
     return purchases
       .filter((p) => isLogRecord(p))
-      .sort((a, b) => new Date(b.purchasedAt || (b as any).createdAt || 0).getTime() - new Date(a.purchasedAt || (a as any).createdAt || 0).getTime());
+      .sort((a, b) => parseTxTimestamp(b.purchasedAt || (b as any).createdAt || 0) - parseTxTimestamp(a.purchasedAt || (a as any).createdAt || 0));
   }, [purchases]);
 
   // 3. Social Boost Orders (ONLY Social Boost)
@@ -283,7 +284,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       }
     }
 
-    return combined.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    return combined.sort((a, b) => parseTxTimestamp(b.createdAt) - parseTxTimestamp(a.createdAt));
   }, [purchases, apiBoostOrders]);
 
   // 4. Zenet Update Orders (ONLY Zenet Updates)
@@ -319,7 +320,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       }
     }
 
-    return combined.sort((a, b) => new Date(b.purchasedAt).getTime() - new Date(a.purchasedAt).getTime());
+    return combined.sort((a, b) => parseTxTimestamp(b.purchasedAt) - parseTxTimestamp(a.purchasedAt));
   }, [purchases, apiUpdateOrders]);
 
   // Count items

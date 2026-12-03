@@ -193,7 +193,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       <div className="bg-white rounded-3xl p-4 sm:p-5 border border-[#EAE6F8] shadow-sm flex items-center justify-between gap-3 zenet-card-enter zenet-card-interactive">
         <div className="flex items-center gap-3.5 min-w-0">
           {/* Avatar */}
-          <div className="w-14 h-14 rounded-full bg-[#EDE9FE] border-2 border-[#5B4DF5]/20 flex items-center justify-center text-[#5B4DF5] shrink-0 overflow-hidden shadow-xs">
+          <div className="w-14 h-14 rounded-full bg-[#EDE9FE] border-2 border-[#7C3AED]/20 flex items-center justify-center text-[#7C3AED] shrink-0 overflow-hidden shadow-xs">
             {user?.photoURL || userProfile?.photoURL ? (
               <img
                 src={user?.photoURL || userProfile?.photoURL}
@@ -220,7 +220,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 </span>
               )}
               {!isOwner && isAdmin && (
-                <span className="bg-[#EDE9FE] text-[#5B4DF5] border border-[#DDD6FE] font-extrabold text-[9px] px-2 py-0.5 rounded-full uppercase shrink-0">
+                <span className="bg-[#EDE9FE] text-[#7C3AED] border border-[#DDD6FE] font-extrabold text-[9px] px-2 py-0.5 rounded-full uppercase shrink-0">
                   ADMIN
                 </span>
               )}
@@ -235,7 +235,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <button
           id="profile-quick-edit-action-btn"
           onClick={() => onSelectView('edit-profile')}
-          className="w-11 h-11 rounded-2xl bg-[#F5F3FF] hover:bg-[#EDE9FE] border border-[#DDD6FE] text-[#5B4DF5] flex items-center justify-center shrink-0 cursor-pointer transition active:scale-95 shadow-xs zenet-btn-interactive"
+          className="w-11 h-11 rounded-2xl bg-[#F5F3FF] hover:bg-[#EDE9FE] border border-[#DDD6FE] text-[#7C3AED] flex items-center justify-center shrink-0 cursor-pointer transition active:scale-95 shadow-xs zenet-btn-interactive"
           title="Edit Profile"
           aria-label="Edit Profile"
         >
@@ -254,7 +254,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-[#FAF9FF] transition cursor-pointer active:bg-[#F3EEFF] bg-purple-50/40"
           >
             <div className="flex items-center gap-3.5">
-              <div className="relative w-8 h-8 rounded-xl bg-[#EDE9FE] text-[#5B4DF5] flex items-center justify-center shrink-0">
+              <div className="relative w-8 h-8 rounded-xl bg-[#EDE9FE] text-[#7C3AED] flex items-center justify-center shrink-0">
                 <Bell className="w-4 h-4 stroke-[2.4]" />
                 {pendingCount > 0 && (
                   <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-rose-500 rounded-full animate-pulse ring-2 ring-white"></span>
@@ -324,7 +324,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-[#FAF9FF] transition cursor-pointer active:bg-[#F3EEFF]"
           >
             <div className="flex items-center gap-3.5">
-              <div className="relative w-8 h-8 rounded-xl bg-[#EDE9FE] text-[#5B4DF5] flex items-center justify-center shrink-0">
+              <div className="relative w-8 h-8 rounded-xl bg-[#EDE9FE] text-[#7C3AED] flex items-center justify-center shrink-0">
                 <Bell className="w-4 h-4 stroke-[2.4]" />
                 {unreadNotificationsCount > 0 && (
                   <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-rose-500 rounded-full animate-pulse ring-2 ring-white"></span>
@@ -334,7 +334,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-bold text-[#0F172A]">Notifications</span>
                   {unreadNotificationsCount > 0 && (
-                    <span className="text-[10px] font-extrabold bg-[#5B4DF5] text-white px-2 py-0.5 rounded-full">
+                    <span className="text-[10px] font-extrabold bg-[#7C3AED] text-white px-2 py-0.5 rounded-full">
                       {unreadNotificationsCount}
                     </span>
                   )}
@@ -344,7 +344,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </div>
             <div className="flex items-center gap-2">
               {unreadNotificationsCount > 0 && (
-                <span className="text-xs font-bold text-[#5B4DF5]">
+                <span className="text-xs font-bold text-[#7C3AED]">
                   [{unreadNotificationsCount}]
                 </span>
               )}
@@ -378,7 +378,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
           <div className="flex items-center gap-2">
             {(userProfile?.totalReferralEarnings || 0) > 0 && (
-              <span className="text-[10px] font-extrabold bg-[#EDE9FE] text-[#5B4DF5] px-2 py-0.5 rounded-full">
+              <span className="text-[10px] font-extrabold bg-[#EDE9FE] text-[#7C3AED] px-2 py-0.5 rounded-full">
                 ₦{(userProfile?.totalReferralEarnings || 0).toLocaleString()}
               </span>
             )}
@@ -394,13 +394,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-[#FAF9FF] transition cursor-pointer active:bg-[#F3EEFF]"
           >
             <div className="flex items-center gap-3.5">
-              <div className="w-8 h-8 rounded-xl bg-[#EDE9FE] text-[#5B4DF5] flex items-center justify-center">
+              <div className="w-8 h-8 rounded-xl bg-[#EDE9FE] text-[#7C3AED] flex items-center justify-center">
                 <ArrowDownToLine className="w-4 h-4 stroke-[2.4]" />
               </div>
               <div className="flex flex-col">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-bold text-[#0F172A]">Withdraw</span>
-                  <span className="text-[10px] font-extrabold bg-[#EDE9FE] text-[#5B4DF5] px-1.5 py-0.2 rounded-md">
+                  <span className="text-[10px] font-extrabold bg-[#EDE9FE] text-[#7C3AED] px-1.5 py-0.2 rounded-md">
                     ADMIN
                   </span>
                 </div>
@@ -428,7 +428,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
           <div className="flex items-center gap-2">
             {ordersCount > 0 && (
-              <span className="text-[10px] font-extrabold bg-[#EDE9FE] text-[#5B4DF5] px-2 py-0.5 rounded-full">
+              <span className="text-[10px] font-extrabold bg-[#EDE9FE] text-[#7C3AED] px-2 py-0.5 rounded-full">
                 {ordersCount} orders
               </span>
             )}
@@ -486,7 +486,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-[#FAF9FF] transition cursor-pointer active:bg-[#F3EEFF]"
           >
             <div className="flex items-center gap-3.5">
-              <Briefcase className="w-5 h-5 text-[#5B4DF5] stroke-[2.2]" />
+              <Briefcase className="w-5 h-5 text-[#7C3AED] stroke-[2.2]" />
               <span className="text-sm font-bold text-[#0F172A]">Seller Dashboard / Console</span>
             </div>
             <ChevronRight className="w-4 h-4 text-[#94A3B8]" />
@@ -516,10 +516,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             className="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-[#FAF9FF] transition cursor-pointer active:bg-[#F3EEFF]"
           >
             <div className="flex items-center gap-3.5">
-              <Wallet className="w-5 h-5 text-[#5B4DF5] stroke-[2.2]" />
+              <Wallet className="w-5 h-5 text-[#7C3AED] stroke-[2.2]" />
               <span className="text-sm font-bold text-[#0F172A]">Wallet Override</span>
             </div>
-            <span className="bg-[#EDE9FE] text-[#5B4DF5] font-extrabold text-[9px] px-2 py-0.5 rounded-full uppercase">
+            <span className="bg-[#EDE9FE] text-[#7C3AED] font-extrabold text-[9px] px-2 py-0.5 rounded-full uppercase">
               OWNER
             </span>
           </button>
@@ -546,7 +546,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <div className="bg-white rounded-3xl max-w-sm w-full p-5 border border-[#EAE6F8] shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-[#EAE6F8]">
               <div className="flex items-center gap-2">
-                <Moon className="w-5 h-5 text-[#5B4DF5]" />
+                <Moon className="w-5 h-5 text-[#7C3AED]" />
                 <h3 className="text-base font-black text-[#0F172A]">Appearance Mode</h3>
               </div>
               <button 
@@ -566,14 +566,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 }}
                 className={`w-full p-3 rounded-2xl border-2 text-left flex items-center justify-between cursor-pointer transition ${
                   theme === 'light'
-                    ? 'border-[#5B4DF5] bg-[#F5F3FF]'
+                    ? 'border-[#7C3AED] bg-[#F5F3FF]'
                     : 'border-[#EAE6F8] bg-white hover:bg-[#FAF9FF]'
                 }`}
               >
                 <span className={`font-black text-xs ${theme === 'light' ? 'text-[#0F172A]' : 'text-[#64748B]'}`}>
                   Light Clean Theme (Default)
                 </span>
-                {theme === 'light' && <CheckCircle2 className="w-4 h-4 text-[#5B4DF5]" />}
+                {theme === 'light' && <CheckCircle2 className="w-4 h-4 text-[#7C3AED]" />}
               </button>
 
               <button
@@ -584,20 +584,20 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 }}
                 className={`w-full p-3 rounded-2xl border-2 text-left flex items-center justify-between cursor-pointer transition ${
                   theme === 'dark'
-                    ? 'border-[#5B4DF5] bg-[#F5F3FF]'
+                    ? 'border-[#7C3AED] bg-[#F5F3FF]'
                     : 'border-[#EAE6F8] bg-white hover:bg-[#FAF9FF]'
                 }`}
               >
                 <span className={`font-black text-xs ${theme === 'dark' ? 'text-[#0F172A]' : 'text-[#64748B]'}`}>
                   Dark Mode
                 </span>
-                {theme === 'dark' && <CheckCircle2 className="w-4 h-4 text-[#5B4DF5]" />}
+                {theme === 'dark' && <CheckCircle2 className="w-4 h-4 text-[#7C3AED]" />}
               </button>
             </div>
 
             <button
               onClick={() => setIsAppearanceModalOpen(false)}
-              className="w-full bg-[#EDE9FE] text-[#5B4DF5] font-black py-2.5 rounded-2xl transition cursor-pointer text-xs"
+              className="w-full bg-[#EDE9FE] text-[#7C3AED] font-black py-2.5 rounded-2xl transition cursor-pointer text-xs"
             >
               Done
             </button>

@@ -566,7 +566,7 @@ export const ZenetUpdateView: React.FC<ZenetUpdateViewProps> = ({
               <span className="px-2.5 py-0.5 rounded-md bg-blue-50 border border-blue-200 text-blue-700 text-[10px] font-black uppercase tracking-wider">
                 ZENED U UPDATE SYSTEM
               </span>
-              <span className="px-2.5 py-0.5 rounded-md bg-[#EDE9FE] border border-[#DDD6FE] text-[#5B4DF5] text-[10px] font-black uppercase">
+              <span className="px-2.5 py-0.5 rounded-md bg-[#EDE9FE] border border-[#DDD6FE] text-[#7C3AED] text-[10px] font-black uppercase">
                 Instant Auto-Delivery
               </span>
             </div>
@@ -631,7 +631,7 @@ export const ZenetUpdateView: React.FC<ZenetUpdateViewProps> = ({
             <ShoppingBag className="w-4 h-4" />
             <span>My Purchased Updates</span>
             {user && (
-              <span className={`px-1.5 py-0.5 rounded text-[10px] ${activeTab === 'my-orders' ? 'bg-white/20 text-white' : 'bg-[#EDE9FE] text-[#5B4DF5] border border-[#DDD6FE]'}`}>
+              <span className={`px-1.5 py-0.5 rounded text-[10px] ${activeTab === 'my-orders' ? 'bg-white/20 text-white' : 'bg-[#EDE9FE] text-[#7C3AED] border border-[#DDD6FE]'}`}>
                 {myOrders.length}
               </span>
             )}
@@ -754,7 +754,7 @@ export const ZenetUpdateView: React.FC<ZenetUpdateViewProps> = ({
                         </>
                       ) : (
                         <div className="w-full h-full flex flex-col items-center justify-center bg-[#F8F7FD] p-4 text-center">
-                          <Sparkles className="w-10 h-10 text-[#5B4DF5] mb-2" />
+                          <Sparkles className="w-10 h-10 text-[#7C3AED] mb-2" />
                           <span className="text-xs font-black text-slate-500 uppercase tracking-widest">
                             {product.category || 'ZENET TOOLS'}
                           </span>
@@ -771,7 +771,7 @@ export const ZenetUpdateView: React.FC<ZenetUpdateViewProps> = ({
                             Out of Stock
                           </span>
                         ) : (
-                          <span className="px-2 py-1 rounded-lg bg-[#5B4DF5] backdrop-blur-md text-white text-[10px] font-black uppercase shadow-xs flex items-center space-x-1">
+                          <span className="px-2 py-1 rounded-lg bg-[#7C3AED] backdrop-blur-md text-white text-[10px] font-black uppercase shadow-xs flex items-center space-x-1">
                             <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
                             <span>In Stock ({product.stock ?? 'Available'})</span>
                           </span>
@@ -1138,10 +1138,10 @@ export const ZenetUpdateView: React.FC<ZenetUpdateViewProps> = ({
               <div className="space-y-1.5 bg-[#F8F7FD] border border-[#DDD6FE] p-4 rounded-2xl">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-black text-[#0F172A] uppercase tracking-wider flex items-center space-x-1.5">
-                    <Lock className="w-3.5 h-3.5 text-[#5B4DF5]" />
+                    <Lock className="w-3.5 h-3.5 text-[#7C3AED]" />
                     <span>Secret Delivery Information *</span>
                   </label>
-                  <span className="text-[10px] font-bold text-[#5B4DF5] uppercase bg-[#EDE9FE] px-2 py-0.5 rounded border border-[#DDD6FE]">
+                  <span className="text-[10px] font-bold text-[#7C3AED] uppercase bg-[#EDE9FE] px-2 py-0.5 rounded border border-[#DDD6FE]">
                     🔒 STRICTLY PRIVATE
                   </span>
                 </div>

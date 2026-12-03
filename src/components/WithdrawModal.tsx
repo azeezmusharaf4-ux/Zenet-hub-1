@@ -473,20 +473,20 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
             <button 
               type="button"
               onClick={onClose}
-              className="p-1.5 -ml-1 text-[#0F172A] hover:text-[#5B4DF5] rounded-full hover:bg-slate-100 transition flex items-center gap-1.5 cursor-pointer font-bold"
+              className="p-1.5 -ml-1 text-[#0F172A] hover:text-[#7C3AED] rounded-full hover:bg-slate-100 transition flex items-center gap-1.5 cursor-pointer font-bold"
               title="Back"
               aria-label="Back"
             >
               <ArrowLeft className="w-5 h-5 text-[#0F172A]" />
               <span className="text-xs font-bold text-[#64748B] hidden xs:inline">Back</span>
             </button>
-            <div className="w-8 h-8 rounded-xl bg-[#EDE9FE] text-[#5B4DF5] flex items-center justify-center shadow-xs shrink-0 ml-0.5">
+            <div className="w-8 h-8 rounded-xl bg-[#EDE9FE] text-[#7C3AED] flex items-center justify-center shadow-xs shrink-0 ml-0.5">
               <ArrowDownToLine className="w-4 h-4 stroke-[2.4]" />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-sm sm:text-base font-black text-[#0F172A] leading-tight">Owner & Admin Payout</h3>
-                <span className="text-[10px] font-extrabold bg-[#5B4DF5] text-white px-2 py-0.5 rounded-full">
+                <span className="text-[10px] font-extrabold bg-[#7C3AED] text-white px-2 py-0.5 rounded-full">
                   OFFICIAL
                 </span>
               </div>
@@ -511,7 +511,7 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
             onClick={() => { setActiveTab('request'); setSuccessReceipt(null); }}
             className={`px-3 sm:px-4 py-2.5 text-xs font-extrabold border-b-2 transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
               activeTab === 'request'
-                ? 'border-[#5B4DF5] text-[#5B4DF5]'
+                ? 'border-[#7C3AED] text-[#7C3AED]'
                 : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
             }`}
           >
@@ -523,14 +523,14 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
             onClick={() => setActiveTab('history')}
             className={`px-3 sm:px-4 py-2.5 text-xs font-extrabold border-b-2 transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
               activeTab === 'history'
-                ? 'border-[#5B4DF5] text-[#5B4DF5]'
+                ? 'border-[#7C3AED] text-[#7C3AED]'
                 : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
             }`}
           >
             <History className="w-3.5 h-3.5" />
             <span>My Payout History</span>
             {myWithdrawals.length > 0 && (
-              <span className="bg-[#EDE9FE] text-[#5B4DF5] text-[10px] font-black px-1.5 py-0.2 rounded-full">
+              <span className="bg-[#EDE9FE] text-[#7C3AED] text-[10px] font-black px-1.5 py-0.2 rounded-full">
                 {myWithdrawals.length}
               </span>
             )}
@@ -541,14 +541,14 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
               onClick={() => setActiveTab('all-history')}
               className={`px-3 sm:px-4 py-2.5 text-xs font-extrabold border-b-2 transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                 activeTab === 'all-history'
-                  ? 'border-[#5B4DF5] text-[#5B4DF5]'
+                  ? 'border-[#7C3AED] text-[#7C3AED]'
                   : 'border-transparent text-[#64748B] hover:text-[#0F172A]'
               }`}
             >
               <FileText className="w-3.5 h-3.5" />
               <span>Withdrawal Transaction History</span>
               {allTransactions.length > 0 && (
-                <span className="bg-[#5B4DF5] text-white text-[10px] font-black px-1.5 py-0.2 rounded-full">
+                <span className="bg-[#7C3AED] text-white text-[10px] font-black px-1.5 py-0.2 rounded-full">
                   {allTransactions.length}
                 </span>
               )}
@@ -576,13 +576,13 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
                   <div className="flex justify-between items-center py-1 border-b border-[#F1EEF9]">
                     <span className="text-[#64748B] font-semibold">Transaction ID:</span>
                     <div className="flex items-center gap-1.5">
-                      <span className="font-mono font-black text-[#5B4DF5]">
+                      <span className="font-mono font-black text-[#7C3AED]">
                         {successReceipt.transactionId || successReceipt.reference || successReceipt.id}
                       </span>
                       <button
                         type="button"
                         onClick={() => handleCopyText(successReceipt.transactionId || successReceipt.reference || successReceipt.id, 'receipt-tx')}
-                        className="p-1 rounded-md text-[#5B4DF5] hover:bg-[#EDE9FE] transition cursor-pointer"
+                        className="p-1 rounded-md text-[#7C3AED] hover:bg-[#EDE9FE] transition cursor-pointer"
                         title="Copy Transaction ID"
                       >
                         {copiedKey === 'receipt-tx' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
@@ -591,7 +591,7 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
                   </div>
                   <div className="flex justify-between items-center py-1 border-b border-[#F1EEF9]">
                     <span className="text-[#64748B] font-semibold">Category:</span>
-                    <span className="text-[10px] font-black bg-[#EDE9FE] text-[#5B4DF5] px-2 py-0.5 rounded-full uppercase">
+                    <span className="text-[10px] font-black bg-[#EDE9FE] text-[#7C3AED] px-2 py-0.5 rounded-full uppercase">
                       Withdrawal Transaction
                     </span>
                   </div>
@@ -634,7 +634,7 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setSuccessReceipt(null)}
-                    className="flex-1 px-4 py-3 rounded-2xl bg-[#5B4DF5] hover:bg-[#4839EB] text-white font-extrabold text-xs transition cursor-pointer"
+                    className="flex-1 px-4 py-3 rounded-2xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-extrabold text-xs transition cursor-pointer"
                   >
                     Make Another Request
                   </button>
@@ -646,10 +646,10 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
                 <div className="bg-[#FAF8FE] border border-[#EDE9FE] rounded-2xl p-3 sm:p-3.5 flex items-center justify-between">
                   <div>
                     <div className="flex items-center gap-1.5 mb-0.5">
-                      <span className="text-[10px] font-extrabold text-[#5B4DF5] uppercase tracking-wider block">
+                      <span className="text-[10px] font-extrabold text-[#7C3AED] uppercase tracking-wider block">
                         Available Withdrawable Balance
                       </span>
-                      <span className="bg-[#EDE9FE] text-[#5B4DF5] text-[9px] font-black px-1.5 py-0.2 rounded-full">
+                      <span className="bg-[#EDE9FE] text-[#7C3AED] text-[9px] font-black px-1.5 py-0.2 rounded-full">
                         LIVE
                       </span>
                     </div>
@@ -663,7 +663,7 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
                       Limits: Min ₦5,000 • Max ₦100,000 per request
                     </span>
                   </div>
-                  <div className="w-9 h-9 rounded-xl bg-[#EDE9FE] text-[#5B4DF5] flex items-center justify-center shrink-0 shadow-xs">
+                  <div className="w-9 h-9 rounded-xl bg-[#EDE9FE] text-[#7C3AED] flex items-center justify-center shrink-0 shadow-xs">
                     <Wallet className="w-4 h-4 stroke-[2.2]" />
                   </div>
                 </div>
@@ -709,7 +709,7 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
                         setAccountResolveError(null);
                       }}
                       disabled={isSubmitting}
-                      className="w-full px-3.5 py-3 rounded-2xl border border-[#EAE6F8] bg-[#FAF8FE] focus:bg-white focus:border-[#5B4DF5] text-[#0F172A] text-sm font-bold font-mono outline-none transition"
+                      className="w-full px-3.5 py-3 rounded-2xl border border-[#EAE6F8] bg-[#FAF8FE] focus:bg-white focus:border-[#7C3AED] text-[#0F172A] text-sm font-bold font-mono outline-none transition"
                       required
                     />
                     {accountNumber.length > 0 && accountNumber.length < 10 && (
@@ -724,7 +724,7 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
                 <div className="space-y-1.5 relative">
                   <label className="text-xs font-bold text-[#0F172A] flex items-center justify-between">
                     <span className="flex items-center gap-1.5">
-                      <Building2 className="w-3.5 h-3.5 text-[#5B4DF5]" />
+                      <Building2 className="w-3.5 h-3.5 text-[#7C3AED]" />
                       <span>Bank</span>
                     </span>
                     <span className="text-[10px] text-[#64748B] font-semibold">
@@ -735,7 +735,7 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
                   {/* Selector Trigger */}
                   <div 
                     onClick={() => setIsBankDropdownOpen(!isBankDropdownOpen)}
-                    className="w-full px-3.5 py-3 rounded-2xl border border-[#EAE6F8] bg-[#FAF8FE] hover:bg-white focus-within:border-[#5B4DF5] text-[#0F172A] text-xs font-bold transition cursor-pointer flex items-center justify-between shadow-2xs"
+                    className="w-full px-3.5 py-3 rounded-2xl border border-[#EAE6F8] bg-[#FAF8FE] hover:bg-white focus-within:border-[#7C3AED] text-[#0F172A] text-xs font-bold transition cursor-pointer flex items-center justify-between shadow-2xs"
                   >
                     <span className={selectedBank ? "text-[#0F172A] font-extrabold" : "text-[#94A3B8]"}>
                       {selectedBank ? selectedBank.name : "Click to search & select your bank..."}
@@ -754,7 +754,7 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
                           placeholder="Type bank name (e.g. Access, OPay, GTBank)..."
                           value={bankSearchQuery}
                           onChange={(e) => setBankSearchQuery(e.target.value)}
-                          className="w-full pl-8 pr-3 py-2 rounded-xl bg-[#FAF8FE] border border-[#EDE9FE] focus:border-[#5B4DF5] text-xs font-bold text-[#0F172A] outline-none"
+                          className="w-full pl-8 pr-3 py-2 rounded-xl bg-[#FAF8FE] border border-[#EDE9FE] focus:border-[#7C3AED] text-xs font-bold text-[#0F172A] outline-none"
                         />
                       </div>
 
@@ -778,11 +778,11 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
                                   setAccountResolveError(null);
                                 }}
                                 className={`w-full px-3 py-2 rounded-xl text-left text-xs font-bold transition flex items-center justify-between cursor-pointer ${
-                                  isSelected ? 'bg-[#EDE9FE] text-[#5B4DF5]' : 'hover:bg-[#FAF8FE] text-[#0F172A]'
+                                  isSelected ? 'bg-[#EDE9FE] text-[#7C3AED]' : 'hover:bg-[#FAF8FE] text-[#0F172A]'
                                 }`}
                               >
                                 <span>{b.name}</span>
-                                {isSelected && <Check className="w-3.5 h-3.5 text-[#5B4DF5]" />}
+                                {isSelected && <Check className="w-3.5 h-3.5 text-[#7C3AED]" />}
                               </button>
                             );
                           })
@@ -794,8 +794,8 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
 
                 {/* 3. Account Verification Display / Trigger */}
                 {isResolvingAccount && (
-                  <div className="p-3 rounded-2xl bg-[#FAF8FE] border border-[#EDE9FE] flex items-center gap-2.5 text-xs text-[#5B4DF5] font-bold animate-in fade-in">
-                    <RefreshCw className="w-4 h-4 animate-spin text-[#5B4DF5]" />
+                  <div className="p-3 rounded-2xl bg-[#FAF8FE] border border-[#EDE9FE] flex items-center gap-2.5 text-xs text-[#7C3AED] font-bold animate-in fade-in">
+                    <RefreshCw className="w-4 h-4 animate-spin text-[#7C3AED]" />
                     <span>Verifying account with Paystack...</span>
                   </div>
                 )}
@@ -847,7 +847,7 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
                   <button
                     type="button"
                     onClick={() => resolveAccount(accountNumber, selectedBank.code)}
-                    className="w-full py-2.5 rounded-xl bg-[#EDE9FE] hover:bg-[#E0DAFD] text-[#5B4DF5] text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                    className="w-full py-2.5 rounded-xl bg-[#EDE9FE] hover:bg-[#E0DAFD] text-[#7C3AED] text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer"
                   >
                     <ShieldCheck className="w-4 h-4" />
                     <span>Verify Account Details with Paystack</span>
@@ -871,7 +871,7 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
                       onChange={(e) => setAmount(e.target.value)}
                       disabled={!verifiedAccountName || !isBalanceSufficient || isSubmitting}
                       placeholder="e.g. 5000"
-                      className="w-full pl-8 pr-4 py-3 rounded-2xl border border-[#EAE6F8] bg-[#FAF8FE] focus:bg-white focus:border-[#5B4DF5] text-[#0F172A] text-sm font-black outline-none transition disabled:opacity-50"
+                      className="w-full pl-8 pr-4 py-3 rounded-2xl border border-[#EAE6F8] bg-[#FAF8FE] focus:bg-white focus:border-[#7C3AED] text-[#0F172A] text-sm font-black outline-none transition disabled:opacity-50"
                       required
                     />
                   </div>
@@ -891,7 +891,7 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     disabled={isSubmitting}
-                    className="w-full px-3.5 py-2.5 rounded-2xl border border-[#EAE6F8] bg-[#FAF8FE] focus:bg-white focus:border-[#5B4DF5] text-[#0F172A] text-xs font-medium outline-none transition"
+                    className="w-full px-3.5 py-2.5 rounded-2xl border border-[#EAE6F8] bg-[#FAF8FE] focus:bg-white focus:border-[#7C3AED] text-[#0F172A] text-xs font-medium outline-none transition"
                   />
                 </div>
 
@@ -899,7 +899,7 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
                 <button
                   type="submit"
                   disabled={!verifiedAccountName || !isBalanceSufficient || !isAmountValid || isSubmitting}
-                  className="w-full py-3.5 rounded-2xl bg-[#5B4DF5] hover:bg-[#4839EB] disabled:bg-slate-200 disabled:text-slate-400 text-white font-extrabold text-sm shadow-md shadow-[#5B4DF5]/20 transition cursor-pointer flex items-center justify-center gap-2 mt-2"
+                  className="w-full py-3.5 rounded-2xl bg-[#7C3AED] hover:bg-[#6D28D9] disabled:bg-slate-200 disabled:text-slate-400 text-white font-extrabold text-sm shadow-md shadow-[#7C3AED]/20 transition cursor-pointer flex items-center justify-center gap-2 mt-2"
                 >
                   {isSubmitting ? (
                     <>
@@ -923,7 +923,7 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
               {/* Confirm / Search Transaction ID Box */}
               <div className="bg-[#FAF8FE] border border-[#EDE9FE] rounded-2xl p-4 sm:p-5 space-y-3">
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-[#EDE9FE] text-[#5B4DF5] flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-xl bg-[#EDE9FE] text-[#7C3AED] flex items-center justify-center">
                     <Search className="w-4 h-4 stroke-[2.5]" />
                   </div>
                   <div>
@@ -946,13 +946,13 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
                         if (searchError) setSearchError(null);
                       }}
                       placeholder="e.g. ZN-WTH-TXN-..."
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#EAE6F8] bg-white focus:border-[#5B4DF5] text-xs font-mono font-bold text-[#0F172A] outline-none transition"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#EAE6F8] bg-white focus:border-[#7C3AED] text-xs font-mono font-bold text-[#0F172A] outline-none transition"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={isSearchingTx || !searchTxId.trim()}
-                    className="px-4 py-2.5 bg-[#5B4DF5] hover:bg-[#4839EB] disabled:bg-slate-200 disabled:text-slate-400 text-white font-extrabold text-xs rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer shrink-0"
+                    className="px-4 py-2.5 bg-[#7C3AED] hover:bg-[#6D28D9] disabled:bg-slate-200 disabled:text-slate-400 text-white font-extrabold text-xs rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer shrink-0"
                   >
                     {isSearchingTx ? (
                       <>
@@ -984,7 +984,7 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
                         <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                         <span className="text-xs font-black text-emerald-700">Verified Transaction Found</span>
                       </div>
-                      <span className="text-[10px] font-black uppercase tracking-wider bg-[#EDE9FE] text-[#5B4DF5] px-2 py-0.5 rounded-full">
+                      <span className="text-[10px] font-black uppercase tracking-wider bg-[#EDE9FE] text-[#7C3AED] px-2 py-0.5 rounded-full">
                         Withdrawal Transaction
                       </span>
                     </div>
@@ -993,13 +993,13 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
                       <div>
                         <span className="text-[11px] text-[#64748B] block font-semibold">Transaction ID:</span>
                         <div className="flex items-center gap-1.5 mt-0.5">
-                          <span className="font-mono font-black text-xs text-[#5B4DF5]">
+                          <span className="font-mono font-black text-xs text-[#7C3AED]">
                             {searchResult.transactionId || searchResult.reference || searchResult.id}
                           </span>
                           <button
                             type="button"
                             onClick={() => handleCopyText(searchResult.transactionId || searchResult.reference || searchResult.id, 'search-tx')}
-                            className="p-1 text-[#64748B] hover:text-[#5B4DF5] rounded transition cursor-pointer"
+                            className="p-1 text-[#64748B] hover:text-[#7C3AED] rounded transition cursor-pointer"
                             title="Copy Transaction ID"
                           >
                             {copiedKey === 'search-tx' ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
@@ -1069,7 +1069,7 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setSelectedTxDetails(searchResult)}
-                        className="text-xs font-bold text-[#5B4DF5] hover:underline flex items-center gap-1 cursor-pointer"
+                        className="text-xs font-bold text-[#7C3AED] hover:underline flex items-center gap-1 cursor-pointer"
                       >
                         <span>View Full Details</span>
                         <ChevronRight className="w-3.5 h-3.5" />
@@ -1093,7 +1093,7 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
                     <h4 className="text-xs sm:text-sm font-black text-[#0F172A]">
                       All Withdrawal Transactions
                     </h4>
-                    <span className="bg-[#EDE9FE] text-[#5B4DF5] text-[10px] font-black px-2 py-0.5 rounded-full">
+                    <span className="bg-[#EDE9FE] text-[#7C3AED] text-[10px] font-black px-2 py-0.5 rounded-full">
                       {allTransactions.length} Real Records
                     </span>
                   </div>
@@ -1101,7 +1101,7 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
                     type="button"
                     onClick={fetchAllHistory}
                     disabled={loadingAllHistory}
-                    className="p-1.5 text-[#64748B] hover:text-[#5B4DF5] rounded-lg hover:bg-[#FAF8FE] transition flex items-center gap-1 text-xs font-semibold cursor-pointer"
+                    className="p-1.5 text-[#64748B] hover:text-[#7C3AED] rounded-lg hover:bg-[#FAF8FE] transition flex items-center gap-1 text-xs font-semibold cursor-pointer"
                     title="Refresh Transactions"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${loadingAllHistory ? 'animate-spin' : ''}`} />
@@ -1111,7 +1111,7 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
 
                 {loadingAllHistory ? (
                   <div className="py-12 text-center text-xs text-[#64748B] font-semibold space-y-2 bg-[#FAF8FE] rounded-2xl border border-[#EDE9FE]">
-                    <div className="w-6 h-6 border-2 border-[#5B4DF5]/20 border-t-[#5B4DF5] rounded-full animate-spin mx-auto"></div>
+                    <div className="w-6 h-6 border-2 border-[#7C3AED]/20 border-t-[#7C3AED] rounded-full animate-spin mx-auto"></div>
                     <p>Loading real withdrawal transactions from database...</p>
                   </div>
                 ) : allTransactions.length === 0 ? (
@@ -1133,11 +1133,11 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
                         <div
                           key={tx.id}
                           onClick={() => setSelectedTxDetails(tx)}
-                          className="p-3.5 rounded-2xl border border-[#EAE6F8] bg-[#FAF8FE] space-y-2 hover:border-[#5B4DF5]/40 hover:bg-[#F9F7FE] transition cursor-pointer"
+                          className="p-3.5 rounded-2xl border border-[#EAE6F8] bg-[#FAF8FE] space-y-2 hover:border-[#7C3AED]/40 hover:bg-[#F9F7FE] transition cursor-pointer"
                         >
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-1.5 min-w-0">
-                              <span className="font-mono text-xs font-black text-[#5B4DF5] truncate">
+                              <span className="font-mono text-xs font-black text-[#7C3AED] truncate">
                                 {displayTxId}
                               </span>
                               <button
@@ -1146,7 +1146,7 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
                                   e.stopPropagation();
                                   handleCopyText(displayTxId, `tx-${tx.id}`);
                                 }}
-                                className="p-1 text-[#64748B] hover:text-[#5B4DF5] rounded transition shrink-0"
+                                className="p-1 text-[#64748B] hover:text-[#7C3AED] rounded transition shrink-0"
                                 title="Copy Transaction ID"
                               >
                                 {copiedKey === `tx-${tx.id}` ? (
@@ -1182,7 +1182,7 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
 
                           <div className="flex items-center justify-between text-[10px] text-[#94A3B8] pt-0.5">
                             <span>Customer: {tx.userName || tx.userEmail}</span>
-                            <span className="text-[#5B4DF5] font-semibold flex items-center gap-0.5">
+                            <span className="text-[#7C3AED] font-semibold flex items-center gap-0.5">
                               <span>Full details</span>
                               <ChevronRight className="w-3 h-3" />
                             </span>
@@ -1226,7 +1226,7 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
             <div className="space-y-3">
               {loadingHistory ? (
                 <div className="py-12 text-center text-xs text-[#64748B] font-semibold space-y-2">
-                  <div className="w-6 h-6 border-2 border-[#5B4DF5]/20 border-t-[#5B4DF5] rounded-full animate-spin mx-auto"></div>
+                  <div className="w-6 h-6 border-2 border-[#7C3AED]/20 border-t-[#7C3AED] rounded-full animate-spin mx-auto"></div>
                   <p>Loading your private withdrawal history...</p>
                 </div>
               ) : myWithdrawals.length === 0 ? (
@@ -1244,10 +1244,10 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
                   {myWithdrawals.map((item) => (
                     <div
                       key={item.id}
-                      className="p-3.5 rounded-2xl border border-[#EAE6F8] bg-[#FAF8FE] space-y-2 hover:border-[#5B4DF5]/40 transition"
+                      className="p-3.5 rounded-2xl border border-[#EAE6F8] bg-[#FAF8FE] space-y-2 hover:border-[#7C3AED]/40 transition"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-mono text-xs font-black text-[#5B4DF5]">{item.transactionId || item.id}</span>
+                        <span className="font-mono text-xs font-black text-[#7C3AED]">{item.transactionId || item.id}</span>
                         {getStatusBadge(item.status)}
                       </div>
                       <div className="flex items-center justify-between text-xs">
@@ -1290,14 +1290,14 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
             >
               <div className="flex items-center justify-between pb-3 border-b border-[#F1EEF9]">
                 <div className="flex items-center gap-2">
-                  <div className="w-9 h-9 rounded-xl bg-[#EDE9FE] text-[#5B4DF5] flex items-center justify-center">
+                  <div className="w-9 h-9 rounded-xl bg-[#EDE9FE] text-[#7C3AED] flex items-center justify-center">
                     <FileText className="w-5 h-5 stroke-[2.2]" />
                   </div>
                   <div>
                     <h3 className="text-sm sm:text-base font-black text-[#0F172A]">
                       Withdrawal Transaction Details
                     </h3>
-                    <span className="text-[11px] font-bold text-[#5B4DF5]">
+                    <span className="text-[11px] font-bold text-[#7C3AED]">
                       Category: Withdrawal Transaction
                     </span>
                   </div>
@@ -1315,13 +1315,13 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
                 <div className="flex justify-between items-center py-1 border-b border-[#F1EEF9]">
                   <span className="text-[#64748B] font-semibold">Transaction ID:</span>
                   <div className="flex items-center gap-1.5">
-                    <span className="font-mono font-black text-[#5B4DF5]">
+                    <span className="font-mono font-black text-[#7C3AED]">
                       {selectedTxDetails.transactionId || selectedTxDetails.reference || selectedTxDetails.id}
                     </span>
                     <button
                       type="button"
                       onClick={() => handleCopyText(selectedTxDetails.transactionId || selectedTxDetails.reference || selectedTxDetails.id, 'modal-tx')}
-                      className="p-1 text-[#5B4DF5] hover:bg-[#EDE9FE] rounded transition cursor-pointer"
+                      className="p-1 text-[#7C3AED] hover:bg-[#EDE9FE] rounded transition cursor-pointer"
                       title="Copy Transaction ID"
                     >
                       {copiedKey === 'modal-tx' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
@@ -1331,7 +1331,7 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
 
                 <div className="flex justify-between items-center py-1 border-b border-[#F1EEF9]">
                   <span className="text-[#64748B] font-semibold">Category:</span>
-                  <span className="text-[10px] font-black bg-[#EDE9FE] text-[#5B4DF5] px-2 py-0.5 rounded-full uppercase">
+                  <span className="text-[10px] font-black bg-[#EDE9FE] text-[#7C3AED] px-2 py-0.5 rounded-full uppercase">
                     Withdrawal Transaction
                   </span>
                 </div>
@@ -1445,7 +1445,7 @@ export const WithdrawModal: React.FC<WithdrawModalProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedTxDetails(null)}
-                className="w-full py-3 bg-[#5B4DF5] hover:bg-[#4839EB] text-white font-extrabold text-xs sm:text-sm rounded-xl transition cursor-pointer"
+                className="w-full py-3 bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-extrabold text-xs sm:text-sm rounded-xl transition cursor-pointer"
               >
                 Close Details
               </button>

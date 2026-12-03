@@ -25,7 +25,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   return (
     <nav 
       id="zenet-mobile-bottom-nav"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-[#EAE6F8] px-4 sm:px-6 pt-2 pb-[max(env(safe-area-inset-bottom,0px),0.625rem)] flex items-center justify-around shadow-[0_-4px_20px_rgba(15,23,42,0.06)] w-full max-w-full overflow-x-hidden"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-[#EDE9FE] px-4 sm:px-6 pt-2 pb-[max(env(safe-area-inset-bottom,0px),0.625rem)] flex items-center justify-around shadow-[0_-4px_20px_rgba(124,58,237,0.06)] w-full max-w-full overflow-x-hidden"
     >
       {/* 1. Home Tab */}
       <button
@@ -33,8 +33,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         onClick={() => onSelectView('marketplace')}
         className={`flex items-center justify-center min-h-[44px] cursor-pointer zenet-nav-transition ${
           isHome
-            ? 'bg-[#5B4DF5] text-white px-5 sm:px-6 py-2 rounded-full font-extrabold text-xs shadow-md shadow-indigo-600/25 space-x-2'
-            : 'flex-col items-center justify-center text-[#0F172A] hover:text-[#5B4DF5] px-4 py-1'
+            ? 'bg-[#7C3AED] text-white px-5 sm:px-6 py-2 rounded-full font-extrabold text-xs shadow-md shadow-purple-600/25 space-x-2'
+            : 'flex-col items-center justify-center text-[#0F172A] hover:text-[#7C3AED] px-4 py-1'
         }`}
         aria-label="Home"
       >
@@ -52,8 +52,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         onClick={onOpenWallet}
         className={`flex items-center justify-center min-h-[44px] cursor-pointer zenet-nav-transition ${
           isWallet
-            ? 'bg-[#5B4DF5] text-white px-5 sm:px-6 py-2 rounded-full font-extrabold text-xs shadow-md shadow-indigo-600/25 space-x-2'
-            : 'flex-col items-center justify-center text-[#0F172A] hover:text-[#5B4DF5] px-4 py-1'
+            ? 'bg-[#7C3AED] text-white px-5 sm:px-6 py-2 rounded-full font-extrabold text-xs shadow-md shadow-purple-600/25 space-x-2'
+            : 'flex-col items-center justify-center text-[#0F172A] hover:text-[#7C3AED] px-4 py-1'
         }`}
         aria-label="Wallet"
       >
@@ -71,8 +71,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         onClick={() => onSelectView('profile')}
         className={`flex items-center justify-center min-h-[44px] cursor-pointer zenet-nav-transition ${
           isProfile
-            ? 'bg-[#5B4DF5] text-white px-5 sm:px-6 py-2 rounded-full font-extrabold text-xs shadow-md shadow-indigo-600/25 space-x-2'
-            : 'flex-col items-center justify-center text-[#0F172A] hover:text-[#5B4DF5] px-4 py-1'
+            ? 'bg-[#7C3AED] text-white px-5 sm:px-6 py-2 rounded-full font-extrabold text-xs shadow-md shadow-purple-600/25 space-x-2'
+            : 'flex-col items-center justify-center text-[#0F172A] hover:text-[#7C3AED] px-4 py-1'
         }`}
         aria-label="Profile"
       >

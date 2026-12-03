@@ -267,12 +267,12 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
     const type = (p.type || '').toLowerCase();
 
     if (type.includes('number') || cat.includes('number') || title.includes('sms') || title.includes('number') || p.phoneNumber) {
-      return <Phone className="w-5 h-5 text-[#5B4DF5]" />;
+      return <Phone className="w-5 h-5 text-[#7C3AED]" />;
     }
     if (type.includes('boost') || cat.includes('boost') || title.includes('boost') || title.includes('followers')) {
-      return <TrendingUp className="w-5 h-5 text-[#5B4DF5]" />;
+      return <TrendingUp className="w-5 h-5 text-[#7C3AED]" />;
     }
-    return <Users className="w-5 h-5 text-[#5B4DF5]" />;
+    return <Users className="w-5 h-5 text-[#7C3AED]" />;
   };
 
   // 5. Filter qualifying activities ONLY (Log Accounts, Service Numbers, Social Boost)
@@ -322,7 +322,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
         {/* Real Profile Avatar / Account Settings Trigger */}
         <button
           onClick={() => (user ? onSelectView('profile') : onOpenAuth('login'))}
-          className="w-12 h-12 sm:w-13 sm:h-13 rounded-full ring-2 ring-[#EDE9FE] bg-[#EDE9FE] flex items-center justify-center overflow-hidden hover:ring-[#5B4DF5] transition-all cursor-pointer shadow-2xs group shrink-0 active:scale-95"
+          className="w-12 h-12 sm:w-13 sm:h-13 rounded-full ring-2 ring-[#EDE9FE] bg-[#F5F3FF] flex items-center justify-center overflow-hidden hover:ring-[#7C3AED] transition-all cursor-pointer shadow-xs group shrink-0 active:scale-95"
           title={user ? 'Open Profile' : 'Sign In'}
           aria-label="User Profile"
         >
@@ -334,16 +334,16 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
               referrerPolicy="no-referrer"
             />
           ) : (
-            <UserIcon className="w-6 h-6 text-[#5B4DF5] group-hover:scale-110 transition duration-200" />
+            <UserIcon className="w-6 h-6 text-[#7C3AED] group-hover:scale-110 transition duration-200" />
           )}
         </button>
       </div>
 
-      {/* 2. WALLET CARD: Premium Indigo-Violet Gradient with Real Balance & Paystack Fund Action */}
-      <div className="w-full bg-gradient-to-br from-[#5B4DF5] via-[#6557F6] to-[#7546F8] rounded-[26px] sm:rounded-3xl p-5 sm:p-6 text-white shadow-xl shadow-indigo-600/20 relative overflow-hidden zenet-wallet-enter">
+      {/* 2. WALLET CARD: Premium Royal Purple Gradient with Real Balance & Paystack Fund Action */}
+      <div className="w-full bg-gradient-to-br from-[#7C3AED] via-[#7042F4] to-[#581C87] rounded-[26px] sm:rounded-3xl p-5 sm:p-6 text-white shadow-xl shadow-purple-900/25 relative overflow-hidden zenet-wallet-enter border border-white/10">
         {/* Soft atmospheric glow accents */}
-        <div className="absolute -right-6 -top-6 w-36 h-36 rounded-full bg-white/10 blur-xl pointer-events-none zenet-glow-pulse" />
-        <div className="absolute -left-8 -bottom-8 w-32 h-32 rounded-full bg-purple-400/20 blur-xl pointer-events-none zenet-glow-pulse" />
+        <div className="absolute -right-6 -top-6 w-36 h-36 rounded-full bg-white/15 blur-xl pointer-events-none zenet-glow-pulse" />
+        <div className="absolute -left-8 -bottom-8 w-32 h-32 rounded-full bg-purple-300/20 blur-xl pointer-events-none zenet-glow-pulse" />
 
         <div className="relative z-10 space-y-4 sm:space-y-5">
           {/* Header Row: Label + Refresh Button */}
@@ -396,9 +396,9 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
           <button
             id="wallet-add-money-btn"
             onClick={onOpenWallet}
-            className="w-full py-3.5 sm:py-4 px-4 rounded-2xl bg-white text-[#5B4DF5] hover:bg-slate-50 font-bold text-sm sm:text-base flex items-center justify-center gap-2 shadow-xs transition cursor-pointer group zenet-btn-interactive"
+            className="w-full py-3.5 sm:py-4 px-4 rounded-2xl bg-white text-[#7C3AED] hover:bg-[#FAF9FF] font-bold text-sm sm:text-base flex items-center justify-center gap-2 shadow-sm transition cursor-pointer group zenet-btn-interactive"
           >
-            <Plus className="w-4 h-4 stroke-[3] text-[#5B4DF5] group-hover:rotate-90 transition-transform duration-200" />
+            <Plus className="w-4 h-4 stroke-[3] text-[#7C3AED] group-hover:rotate-90 transition-transform duration-200" />
             <span>Add Money</span>
           </button>
         </div>
@@ -417,12 +417,12 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
           <button
             id="quick-action-social-accounts"
             onClick={() => onSelectView('log-accounts')}
-            className="bg-[#F8F7FD] hover:bg-[#F2EFFC] border border-[#EBE7F7] hover:border-[#5B4DF5]/40 rounded-2xl sm:rounded-[22px] p-4 sm:p-5 flex flex-col items-center justify-center text-center shadow-2xs hover:shadow-xs transition-all cursor-pointer group min-h-[125px] sm:min-h-[145px] zenet-card-enter zenet-card-interactive zenet-card-stagger-1"
+            className="bg-white hover:bg-[#FAF9FF] border border-[#EDE9FE] hover:border-[#7C3AED]/50 rounded-2xl sm:rounded-[22px] p-4 sm:p-5 flex flex-col items-center justify-center text-center shadow-xs hover:shadow-md hover:shadow-purple-600/10 transition-all cursor-pointer group min-h-[125px] sm:min-h-[145px] zenet-card-enter zenet-card-interactive zenet-card-stagger-1"
           >
-            <div className="w-12 h-12 rounded-2xl bg-[#EDE9FE] text-[#5B4DF5] flex items-center justify-center mb-2.5 sm:mb-3 group-hover:scale-105 group-hover:bg-[#5B4DF5] group-hover:text-white transition-all duration-200 shadow-2xs">
+            <div className="w-12 h-12 rounded-2xl bg-[#F5F3FF] text-[#7C3AED] border border-[#EDE9FE] flex items-center justify-center mb-2.5 sm:mb-3 group-hover:scale-105 group-hover:bg-[#7C3AED] group-hover:text-white transition-all duration-200 shadow-2xs">
               <Users className="w-6 h-6" />
             </div>
-            <span className="font-extrabold text-xs sm:text-sm text-[#0F172A] group-hover:text-[#5B4DF5] transition-colors leading-tight">
+            <span className="font-extrabold text-xs sm:text-sm text-[#0F172A] group-hover:text-[#7C3AED] transition-colors leading-tight">
               Social Media Accounts
             </span>
             <span className="text-[10px] sm:text-xs text-[#64748B] font-medium mt-1 leading-snug">
@@ -434,12 +434,12 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
           <button
             id="quick-action-service-number"
             onClick={() => onSelectView('virtual-numbers')}
-            className="bg-[#F8F7FD] hover:bg-[#F2EFFC] border border-[#EBE7F7] hover:border-[#5B4DF5]/40 rounded-2xl sm:rounded-[22px] p-4 sm:p-5 flex flex-col items-center justify-center text-center shadow-2xs hover:shadow-xs transition-all cursor-pointer group min-h-[125px] sm:min-h-[145px] zenet-card-enter zenet-card-interactive zenet-card-stagger-2"
+            className="bg-white hover:bg-[#FAF9FF] border border-[#EDE9FE] hover:border-[#7C3AED]/50 rounded-2xl sm:rounded-[22px] p-4 sm:p-5 flex flex-col items-center justify-center text-center shadow-xs hover:shadow-md hover:shadow-purple-600/10 transition-all cursor-pointer group min-h-[125px] sm:min-h-[145px] zenet-card-enter zenet-card-interactive zenet-card-stagger-2"
           >
-            <div className="w-12 h-12 rounded-2xl bg-[#EDE9FE] text-[#5B4DF5] flex items-center justify-center mb-2.5 sm:mb-3 group-hover:scale-105 group-hover:bg-[#5B4DF5] group-hover:text-white transition-all duration-200 shadow-2xs">
+            <div className="w-12 h-12 rounded-2xl bg-[#F5F3FF] text-[#7C3AED] border border-[#EDE9FE] flex items-center justify-center mb-2.5 sm:mb-3 group-hover:scale-105 group-hover:bg-[#7C3AED] group-hover:text-white transition-all duration-200 shadow-2xs">
               <Phone className="w-6 h-6" />
             </div>
-            <span className="font-extrabold text-xs sm:text-sm text-[#0F172A] group-hover:text-[#5B4DF5] transition-colors leading-tight">
+            <span className="font-extrabold text-xs sm:text-sm text-[#0F172A] group-hover:text-[#7C3AED] transition-colors leading-tight">
               Service Number
             </span>
             <span className="text-[10px] sm:text-xs text-[#64748B] font-medium mt-1 leading-snug">
@@ -452,13 +452,13 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
             type="button"
             id="quick-action-social-boost"
             onClick={() => onSelectView('social-boost')}
-            className="bg-[#F8F7FD] hover:bg-[#F2EFFC] border border-[#EBE7F7] hover:border-[#5B4DF5]/40 rounded-2xl sm:rounded-[22px] p-4 sm:p-5 flex flex-col items-center justify-center text-center shadow-2xs hover:shadow-xs transition-all cursor-pointer group min-h-[125px] sm:min-h-[145px] touch-manipulation select-none relative z-10 zenet-card-enter zenet-card-interactive zenet-card-stagger-3"
+            className="bg-white hover:bg-[#FAF9FF] border border-[#EDE9FE] hover:border-[#7C3AED]/50 rounded-2xl sm:rounded-[22px] p-4 sm:p-5 flex flex-col items-center justify-center text-center shadow-xs hover:shadow-md hover:shadow-purple-600/10 transition-all cursor-pointer group min-h-[125px] sm:min-h-[145px] touch-manipulation select-none relative z-10 zenet-card-enter zenet-card-interactive zenet-card-stagger-3"
             aria-label="Social Boost - Followers, Views & Likes"
           >
-            <div className="w-12 h-12 rounded-2xl bg-[#EDE9FE] text-[#5B4DF5] flex items-center justify-center mb-2.5 sm:mb-3 group-hover:scale-105 group-hover:bg-[#5B4DF5] group-hover:text-white transition-all duration-200 shadow-2xs pointer-events-none">
+            <div className="w-12 h-12 rounded-2xl bg-[#F5F3FF] text-[#7C3AED] border border-[#EDE9FE] flex items-center justify-center mb-2.5 sm:mb-3 group-hover:scale-105 group-hover:bg-[#7C3AED] group-hover:text-white transition-all duration-200 shadow-2xs pointer-events-none">
               <TrendingUp className="w-6 h-6" />
             </div>
-            <span className="font-extrabold text-xs sm:text-sm text-[#0F172A] group-hover:text-[#5B4DF5] transition-colors leading-tight pointer-events-none">
+            <span className="font-extrabold text-xs sm:text-sm text-[#0F172A] group-hover:text-[#7C3AED] transition-colors leading-tight pointer-events-none">
               Social Boost
             </span>
             <span className="text-[10px] sm:text-xs text-[#64748B] font-medium mt-1 leading-snug pointer-events-none">
@@ -471,12 +471,12 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
             id="quick-action-zenet-update"
             onClick={onOpenZenetUpdate}
             aria-label="Tools & Update - System files & tools"
-            className="bg-[#F8F7FD] hover:bg-[#F2EFFC] border border-[#EBE7F7] hover:border-[#5B4DF5]/40 rounded-2xl sm:rounded-[22px] p-4 sm:p-5 flex flex-col items-center justify-center text-center shadow-2xs hover:shadow-xs transition-all cursor-pointer group min-h-[125px] sm:min-h-[145px] zenet-card-enter zenet-card-interactive zenet-card-stagger-4"
+            className="bg-white hover:bg-[#FAF9FF] border border-[#EDE9FE] hover:border-[#7C3AED]/50 rounded-2xl sm:rounded-[22px] p-4 sm:p-5 flex flex-col items-center justify-center text-center shadow-xs hover:shadow-md hover:shadow-purple-600/10 transition-all cursor-pointer group min-h-[125px] sm:min-h-[145px] zenet-card-enter zenet-card-interactive zenet-card-stagger-4"
           >
-            <div className="w-12 h-12 rounded-2xl bg-[#EDE9FE] text-[#5B4DF5] flex items-center justify-center mb-2.5 sm:mb-3 group-hover:scale-105 group-hover:bg-[#5B4DF5] group-hover:text-white transition-all duration-200 shadow-2xs">
+            <div className="w-12 h-12 rounded-2xl bg-[#F5F3FF] text-[#7C3AED] border border-[#EDE9FE] flex items-center justify-center mb-2.5 sm:mb-3 group-hover:scale-105 group-hover:bg-[#7C3AED] group-hover:text-white transition-all duration-200 shadow-2xs">
               <Sparkles className="w-6 h-6" />
             </div>
-            <span className="font-extrabold text-xs sm:text-sm text-[#0F172A] group-hover:text-[#5B4DF5] transition-colors leading-tight">
+            <span className="font-extrabold text-xs sm:text-sm text-[#0F172A] group-hover:text-[#7C3AED] transition-colors leading-tight">
               Tools & Update
             </span>
             <span className="text-[10px] sm:text-xs text-[#64748B] font-medium mt-1 leading-snug">
@@ -494,7 +494,7 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
           </h2>
           <button
             onClick={() => onSelectView('orders')}
-            className="text-xs sm:text-sm font-bold text-[#5B4DF5] hover:text-[#4338CA] flex items-center gap-1 cursor-pointer transition group"
+            className="text-xs sm:text-sm font-bold text-[#7C3AED] hover:text-[#6D28D9] flex items-center gap-1 cursor-pointer transition group"
           >
             <span>View All</span>
             <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
@@ -520,14 +520,14 @@ export const HomeDashboardView: React.FC<HomeDashboardViewProps> = ({
                       onSelectPurchase(purchase);
                     }
                   }}
-                  className="w-full bg-white border border-[#EAE6F8] rounded-2xl sm:rounded-[20px] p-3.5 sm:p-4 flex items-center justify-between shadow-2xs hover:border-[#5B4DF5]/40 hover:shadow-xs transition-all cursor-pointer group active:scale-[0.99] zenet-card-enter zenet-card-interactive"
+                  className="w-full bg-white border border-[#EDE9FE] rounded-2xl sm:rounded-[20px] p-3.5 sm:p-4 flex items-center justify-between shadow-2xs hover:border-[#7C3AED]/50 hover:shadow-md hover:shadow-purple-600/10 transition-all cursor-pointer group active:scale-[0.99] zenet-card-enter zenet-card-interactive"
                 >
                   <div className="flex items-center gap-3 sm:gap-3.5 min-w-0 pr-2">
-                    <div className="w-11 h-11 rounded-2xl bg-[#EDE9FE] flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:bg-[#5B4DF5] group-hover:text-white transition duration-200">
+                    <div className="w-11 h-11 rounded-2xl bg-[#F5F3FF] border border-[#EDE9FE] flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:bg-[#7C3AED] group-hover:text-white transition duration-200">
                       {getServiceIcon(purchase)}
                     </div>
                     <div className="min-w-0">
-                      <h3 className="font-extrabold text-xs sm:text-sm text-[#0F172A] group-hover:text-[#5B4DF5] transition-colors truncate">
+                      <h3 className="font-extrabold text-xs sm:text-sm text-[#0F172A] group-hover:text-[#7C3AED] transition-colors truncate">
                         {purchase.listingTitle || 'Service Order'}
                       </h3>
                       <div className="flex items-center gap-2 mt-0.5">

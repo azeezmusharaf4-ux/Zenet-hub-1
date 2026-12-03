@@ -1,6 +1,8 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, type Auth } from 'firebase/auth';
 import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, runTransaction, type Firestore } from 'firebase/firestore';
+import { verifyFirebaseIdTokenStrict } from '../../src/server/authVerify';
+import { isAuthorizedOwnerEmail, isAuthorizedOwnerUid } from '../../src/lib/authorizedOwners';
 
 const firebaseConfig = {
   projectId: process.env.FIREBASE_PROJECT_ID || "gen-lang-client-0874836857",
@@ -18,9 +20,13 @@ const SERVER_SERVICE_PASSWORD = 'ZenetSecureSystemBackend2026!#';
 let db: Firestore | null = null;
 let authInstance: Auth | null = null;
 
+function getServerFirebaseApp() {
+  return getApps().find((a) => a.name === '[DEFAULT]') || initializeApp(firebaseConfig);
+}
+
 export async function ensureServerAuthenticated(): Promise<boolean> {
   try {
-    const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+    const app = getServerFirebaseApp();
     if (!authInstance) {
       authInstance = getAuth(app);
     }
@@ -50,12 +56,12 @@ export async function ensureServerAuthenticated(): Promise<boolean> {
 export function getDb(): Firestore {
   if (db) return db;
   try {
-    const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+    const app = getServerFirebaseApp();
     db = getFirestore(app, firebaseConfig.firestoreDatabaseId || undefined);
     return db;
   } catch (err) {
     console.warn('[Netlify Firebase] Init notice:', err);
-    const app = getApps()[0] || initializeApp(firebaseConfig);
+    const app = getServerFirebaseApp();
     db = getFirestore(app);
     return db;
   }
@@ -71,48 +77,26 @@ export interface DecodedAuthToken {
   email?: string;
 }
 
-export function parseAndVerifyToken(authHeader?: string): DecodedAuthToken | null {
-  if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
-  const token = authHeader.substring(7);
-  const parts = token.split('.');
-  if (parts.length !== 3) return null;
-  try {
-    let b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-    while (b64.length % 4) b64 += '=';
-    const payload = JSON.parse(Buffer.from(b64, 'base64').toString('utf8'));
-    const now = Math.floor(Date.now() / 1000);
-    // Allow 5 minutes clock-skew grace period
-    if (payload.exp && (payload.exp + 300) < now) return null;
-
-    const uid = payload.sub || payload.user_id;
-    if (!uid) return null;
-
-    if (payload.iss && !payload.iss.startsWith('https://securetoken.google.com/')) {
-      return null;
-    }
-
-    const validProjectIds = [
-      firebaseConfig.projectId,
-      'gen-lang-client-0874836857',
-      'ai-studio-zenetmarketplace-7ba093fa-b6fb-4165-994b-445510dd6aa9'
-    ].filter(Boolean);
-
-    if (payload.aud && validProjectIds.length > 0) {
-      const matchesAud = validProjectIds.some(pid =>
-        payload.aud === pid || payload.aud.includes(pid) || pid.includes(payload.aud)
-      );
-      if (!matchesAud && payload.iss !== `https://securetoken.google.com/${payload.aud}`) {
-        return null;
-      }
-    }
-
-    return {
-      uid,
-      email: payload.email
-    };
-  } catch {
-    return null;
-  }
+export async function parseAndVerifyToken(authHeader?: string): Promise<DecodedAuthToken | null> {
+  const verified = await verifyFirebaseIdTokenStrict(authHeader, [firebaseConfig.projectId]);
+  if (!verified) return null;
+  return {
+    uid: verified.uid,
+    email: verified.email || undefined,
+  };
 }
 
-export { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, runTransaction };
+export {
+  doc,
+  getDoc,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  collection,
+  query,
+  where,
+  getDocs,
+  runTransaction,
+  isAuthorizedOwnerEmail,
+  isAuthorizedOwnerUid,
+};

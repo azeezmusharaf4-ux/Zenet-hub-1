@@ -179,7 +179,7 @@ export const ZenetUpdateModal: React.FC<ZenetUpdateModalProps> = ({
       id: 'update-logs',
       title: 'Verified Digital Logs Marketplace',
       tag: 'Enhanced',
-      tagColor: 'bg-[#EDE9FE] text-[#5B4DF5] border-[#DDD6FE]',
+      tagColor: 'bg-[#EDE9FE] text-[#7C3AED] border-[#DDD6FE]',
       icon: UserCheck,
       date: 'Latest Release',
       description: 'Instant delivery of 100% verified social, streaming, and software account logs with escrow-backed credentials and seller ratings.',
@@ -367,8 +367,8 @@ export const ZenetUpdateModal: React.FC<ZenetUpdateModalProps> = ({
             </button>
 
             <div className="flex flex-col sm:flex-row items-center gap-3.5">
-              <div className="p-3 rounded-2xl bg-[#EDE9FE] border border-[#DDD6FE] text-[#5B4DF5] shadow-xs flex items-center justify-center shrink-0">
-                <Sparkles className="w-5.5 h-5.5 text-[#5B4DF5]" />
+              <div className="p-3 rounded-2xl bg-[#EDE9FE] border border-[#DDD6FE] text-[#7C3AED] shadow-xs flex items-center justify-center shrink-0">
+                <Sparkles className="w-5.5 h-5.5 text-[#7C3AED]" />
               </div>
               <div className="space-y-1">
                 <div className="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
@@ -392,8 +392,8 @@ export const ZenetUpdateModal: React.FC<ZenetUpdateModalProps> = ({
                 onClick={() => setActiveTab('marketplace')}
                 className={`px-2 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5 ${
                   activeTab === 'marketplace'
-                    ? 'bg-[#5B4DF5] text-white shadow-xs border border-[#5B4DF5]'
-                    : 'bg-white text-slate-600 hover:text-[#5B4DF5] border border-[#E2E8F0]'
+                    ? 'bg-[#7C3AED] text-white shadow-xs border border-[#7C3AED]'
+                    : 'bg-white text-slate-600 hover:text-[#7C3AED] border border-[#E2E8F0]'
                 }`}
               >
                 <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
@@ -404,8 +404,8 @@ export const ZenetUpdateModal: React.FC<ZenetUpdateModalProps> = ({
                 onClick={() => setActiveTab('purchases')}
                 className={`px-2 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5 ${
                   activeTab === 'purchases'
-                    ? 'bg-[#5B4DF5] text-white shadow-xs border border-[#5B4DF5]'
-                    : 'bg-white text-slate-600 hover:text-[#5B4DF5] border border-[#E2E8F0]'
+                    ? 'bg-[#7C3AED] text-white shadow-xs border border-[#7C3AED]'
+                    : 'bg-white text-slate-600 hover:text-[#7C3AED] border border-[#E2E8F0]'
                 }`}
               >
                 <Unlock className="w-3.5 h-3.5 shrink-0" />
@@ -416,8 +416,8 @@ export const ZenetUpdateModal: React.FC<ZenetUpdateModalProps> = ({
                 onClick={() => setActiveTab('system_updates')}
                 className={`px-2 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5 ${
                   activeTab === 'system_updates'
-                    ? 'bg-[#5B4DF5] text-white shadow-xs border border-[#5B4DF5]'
-                    : 'bg-white text-slate-600 hover:text-[#5B4DF5] border border-[#E2E8F0]'
+                    ? 'bg-[#7C3AED] text-white shadow-xs border border-[#7C3AED]'
+                    : 'bg-white text-slate-600 hover:text-[#7C3AED] border border-[#E2E8F0]'
                 }`}
               >
                 <Sparkles className="w-3.5 h-3.5 shrink-0" />
@@ -436,7 +436,7 @@ export const ZenetUpdateModal: React.FC<ZenetUpdateModalProps> = ({
               {onOpenWallet && (
                 <button
                   onClick={() => { onClose(); onOpenWallet(); }}
-                  className="px-4 py-2 rounded-xl bg-[#5B4DF5] hover:bg-[#4338CA] text-white font-bold text-xs transition cursor-pointer shadow-sm active:scale-95 flex items-center gap-1.5 uppercase tracking-wider"
+                  className="px-4 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#4338CA] text-white font-bold text-xs transition cursor-pointer shadow-sm active:scale-95 flex items-center gap-1.5 uppercase tracking-wider"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Fund</span>
@@ -454,7 +454,7 @@ export const ZenetUpdateModal: React.FC<ZenetUpdateModalProps> = ({
               </div>
               <button
                 onClick={() => { onClose(); onOpenAdminGenerator(); }}
-                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-[#5B4DF5] hover:bg-[#4338CA] text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-sm transition active:scale-95 shrink-0 whitespace-nowrap cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#4338CA] text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-sm transition active:scale-95 shrink-0 whitespace-nowrap cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5 text-white" />
                 <span>Add Product to Generate Update</span>
@@ -482,7 +482,7 @@ export const ZenetUpdateModal: React.FC<ZenetUpdateModalProps> = ({
               <div className="space-y-4">
                 {loading ? (
                   <div className="py-16 flex flex-col items-center justify-center space-y-2 text-slate-400">
-                    <Loader2 className="w-8 h-8 animate-spin text-[#5B4DF5]" />
+                    <Loader2 className="w-8 h-8 animate-spin text-[#7C3AED]" />
                     <p className="text-xs font-bold text-slate-500">Loading updates marketplace...</p>
                   </div>
                 ) : products.length === 0 ? (
@@ -495,7 +495,7 @@ export const ZenetUpdateModal: React.FC<ZenetUpdateModalProps> = ({
                     {(isOwner || isAdmin) && onOpenAdminGenerator && (
                       <button
                         onClick={() => { onClose(); onOpenAdminGenerator(); }}
-                        className="mt-2 px-5 py-2.5 rounded-xl bg-[#5B4DF5] hover:bg-[#4338CA] text-white text-xs font-black transition cursor-pointer shadow-xs inline-flex items-center space-x-2"
+                        className="mt-2 px-5 py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#4338CA] text-white text-xs font-black transition cursor-pointer shadow-xs inline-flex items-center space-x-2"
                       >
                         <Plus className="w-4 h-4" />
                         <span>Add Product to Generate Update</span>
@@ -511,7 +511,7 @@ export const ZenetUpdateModal: React.FC<ZenetUpdateModalProps> = ({
                       return (
                         <div
                           key={product.id}
-                          className="bg-white border border-[#EBE7F7] hover:border-[#5B4DF5] rounded-2xl sm:rounded-3xl overflow-hidden flex flex-col shadow-xs hover:shadow-md transition-all duration-200 group w-full"
+                          className="bg-white border border-[#EBE7F7] hover:border-[#7C3AED] rounded-2xl sm:rounded-3xl overflow-hidden flex flex-col shadow-xs hover:shadow-md transition-all duration-200 group w-full"
                         >
                           {/* STRAIGHT & PROPORTIONED PRODUCT SHOWCASE CONTAINER (NEVER CROPS OR TILTS) */}
                           <div className="relative w-full h-52 sm:h-64 bg-[#F8F7FD] overflow-hidden border-b border-[#EBE7F7] flex items-center justify-center">
@@ -540,8 +540,8 @@ export const ZenetUpdateModal: React.FC<ZenetUpdateModalProps> = ({
                             )}
 
                             {/* Verified Badge */}
-                            <div className="absolute top-3 left-3 z-20 bg-white/95 backdrop-blur-sm border border-[#E9E2FA] text-[#5B4DF5] text-[10px] font-black uppercase px-2.5 py-1 rounded-lg flex items-center gap-1 shadow-xs">
-                              <Sparkles className="w-3 h-3 text-[#5B4DF5]" />
+                            <div className="absolute top-3 left-3 z-20 bg-white/95 backdrop-blur-sm border border-[#E9E2FA] text-[#7C3AED] text-[10px] font-black uppercase px-2.5 py-1 rounded-lg flex items-center gap-1 shadow-xs">
+                              <Sparkles className="w-3 h-3 text-[#7C3AED]" />
                               <span>OFFICIAL UPDATE</span>
                             </div>
 
@@ -557,7 +557,7 @@ export const ZenetUpdateModal: React.FC<ZenetUpdateModalProps> = ({
                           {/* PRODUCT DETAILS (NAME, DESCRIPTION, PRICE, BUY) */}
                           <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-4">
                             <div className="space-y-2">
-                              <h4 className="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-snug group-hover:text-[#5B4DF5] transition-colors">
+                              <h4 className="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-snug group-hover:text-[#7C3AED] transition-colors">
                                 {product.name}
                               </h4>
                               <p className="text-xs text-slate-500 leading-relaxed line-clamp-3">
@@ -572,7 +572,7 @@ export const ZenetUpdateModal: React.FC<ZenetUpdateModalProps> = ({
                                   Price
                                 </span>
                                 <div className="text-lg sm:text-xl font-black text-slate-900 font-mono flex items-center space-x-1">
-                                  <span className="text-[#5B4DF5]">₦</span>
+                                  <span className="text-[#7C3AED]">₦</span>
                                   <span>{product.price.toLocaleString()}</span>
                                 </div>
                               </div>
@@ -584,7 +584,7 @@ export const ZenetUpdateModal: React.FC<ZenetUpdateModalProps> = ({
                                     const matching = purchasedOrders.find((o) => o.productId === product.id);
                                     if (matching) setUnlockedOrder(matching);
                                   }}
-                                  className="w-full py-3.5 px-4 rounded-xl bg-[#5B4DF5] hover:bg-[#4338CA] text-white font-bold text-xs uppercase tracking-wider transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+                                  className="w-full py-3.5 px-4 rounded-xl bg-[#7C3AED] hover:bg-[#4338CA] text-white font-bold text-xs uppercase tracking-wider transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
                                 >
                                   <Unlock className="w-4 h-4" />
                                   <span>VIEW UNLOCKED PRODUCT</span>
@@ -593,7 +593,7 @@ export const ZenetUpdateModal: React.FC<ZenetUpdateModalProps> = ({
                                 <button
                                   onClick={() => handleBuyProduct(product)}
                                   disabled={isPurchasingThis}
-                                  className="w-full py-3.5 px-4 rounded-xl bg-[#5B4DF5] hover:bg-[#4338CA] text-white font-bold text-xs uppercase tracking-wider transition-all duration-200 shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-[0.98]"
+                                  className="w-full py-3.5 px-4 rounded-xl bg-[#7C3AED] hover:bg-[#4338CA] text-white font-bold text-xs uppercase tracking-wider transition-all duration-200 shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-[0.98]"
                                 >
                                   {isPurchasingThis ? (
                                     <>
@@ -646,7 +646,7 @@ export const ZenetUpdateModal: React.FC<ZenetUpdateModalProps> = ({
                     </p>
                     <button
                       onClick={() => setActiveTab('marketplace')}
-                      className="px-5 py-2.5 rounded-xl bg-[#5B4DF5] hover:bg-[#4338CA] text-white text-xs font-black transition cursor-pointer shadow-xs"
+                      className="px-5 py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#4338CA] text-white text-xs font-black transition cursor-pointer shadow-xs"
                     >
                       Browse Products
                     </button>
@@ -667,7 +667,7 @@ export const ZenetUpdateModal: React.FC<ZenetUpdateModalProps> = ({
                               referrerPolicy="no-referrer"
                             />
                           ) : (
-                            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-[#EDE9FE] border border-[#DDD6FE] flex items-center justify-center shrink-0 text-[#5B4DF5]">
+                            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-[#EDE9FE] border border-[#DDD6FE] flex items-center justify-center shrink-0 text-[#7C3AED]">
                               <Unlock className="w-6 h-6" />
                             </div>
                           )}
@@ -689,7 +689,7 @@ export const ZenetUpdateModal: React.FC<ZenetUpdateModalProps> = ({
                         <div className="flex items-center space-x-2">
                           <button
                             onClick={() => openDeliveryLink(order.secretDeliveryInfo)}
-                            className="px-4 py-2 rounded-xl bg-[#5B4DF5] hover:bg-[#4338CA] text-white font-bold text-xs uppercase tracking-wider flex items-center space-x-1.5 transition cursor-pointer shadow-sm active:scale-95"
+                            className="px-4 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#4338CA] text-white font-bold text-xs uppercase tracking-wider flex items-center space-x-1.5 transition cursor-pointer shadow-sm active:scale-95"
                           >
                             <span>🔓 OPEN PRODUCT</span>
                             <ExternalLink className="w-3.5 h-3.5" />
@@ -715,10 +715,10 @@ export const ZenetUpdateModal: React.FC<ZenetUpdateModalProps> = ({
                     return (
                       <div 
                         key={item.id}
-                        className="p-4 rounded-2xl bg-white border border-[#EBE7F7] hover:border-[#5B4DF5] transition duration-200 space-y-2 group shadow-xs"
+                        className="p-4 rounded-2xl bg-white border border-[#EBE7F7] hover:border-[#7C3AED] transition duration-200 space-y-2 group shadow-xs"
                       >
                         <div className="flex items-center space-x-3">
-                          <div className="p-2.5 rounded-xl bg-[#EDE9FE] text-[#5B4DF5] border border-[#DDD6FE] shrink-0">
+                          <div className="p-2.5 rounded-xl bg-[#EDE9FE] text-[#7C3AED] border border-[#DDD6FE] shrink-0">
                             <IconComp className="w-4 h-4" />
                           </div>
                           <div>
@@ -743,7 +743,7 @@ export const ZenetUpdateModal: React.FC<ZenetUpdateModalProps> = ({
                                 onClose();
                                 onNavigateService(item.actionKey);
                               }}
-                              className="inline-flex items-center space-x-1.5 text-xs font-bold text-[#5B4DF5] hover:text-[#4338CA] transition cursor-pointer"
+                              className="inline-flex items-center space-x-1.5 text-xs font-bold text-[#7C3AED] hover:text-[#4338CA] transition cursor-pointer"
                             >
                               <span>{item.actionText}</span>
                               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
@@ -782,12 +782,12 @@ export const ZenetUpdateModal: React.FC<ZenetUpdateModalProps> = ({
             className="relative w-full max-w-md bg-white border border-[#E9E2FA] rounded-3xl shadow-2xl p-6 text-center text-slate-900 space-y-5 overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="w-16 h-16 rounded-full bg-[#EDE9FE] border border-[#DDD6FE] flex items-center justify-center mx-auto text-[#5B4DF5] shadow-xs">
+            <div className="w-16 h-16 rounded-full bg-[#EDE9FE] border border-[#DDD6FE] flex items-center justify-center mx-auto text-[#7C3AED] shadow-xs">
               <CheckCircle2 className="w-9 h-9" />
             </div>
 
             <div className="space-y-1.5">
-              <span className="text-[10px] font-black uppercase tracking-widest text-[#5B4DF5] bg-[#EDE9FE] px-3 py-1 rounded-full border border-[#DDD6FE]">
+              <span className="text-[10px] font-black uppercase tracking-widest text-[#7C3AED] bg-[#EDE9FE] px-3 py-1 rounded-full border border-[#DDD6FE]">
                 PURCHASE SUCCESSFUL
               </span>
               <h3 className="text-xl font-black text-slate-900 tracking-tight mt-2">
@@ -800,9 +800,9 @@ export const ZenetUpdateModal: React.FC<ZenetUpdateModalProps> = ({
 
             {/* Unlocked Link Box */}
             <div className="p-4 rounded-2xl bg-[#F8F7FD] border border-[#EBE7F7] text-left space-y-2">
-              <div className="flex items-center justify-between text-[11px] font-black uppercase text-[#5B4DF5]">
+              <div className="flex items-center justify-between text-[11px] font-black uppercase text-[#7C3AED]">
                 <span className="flex items-center space-x-1.5">
-                  <Unlock className="w-3.5 h-3.5 text-[#5B4DF5]" />
+                  <Unlock className="w-3.5 h-3.5 text-[#7C3AED]" />
                   <span>Private Delivery Access</span>
                 </span>
                 <span className="text-[10px] text-emerald-600 font-mono font-bold">UNLOCKED</span>
@@ -816,7 +816,7 @@ export const ZenetUpdateModal: React.FC<ZenetUpdateModalProps> = ({
             <div className="space-y-2 pt-1">
               <button
                 onClick={() => openDeliveryLink(unlockedOrder.secretDeliveryInfo)}
-                className="w-full py-3.5 px-6 rounded-2xl bg-[#5B4DF5] hover:bg-[#4338CA] text-white font-bold text-sm uppercase tracking-wider transition-all shadow-md shadow-indigo-500/20 flex items-center justify-center space-x-2 cursor-pointer active:scale-95"
+                className="w-full py-3.5 px-6 rounded-2xl bg-[#7C3AED] hover:bg-[#4338CA] text-white font-bold text-sm uppercase tracking-wider transition-all shadow-md shadow-indigo-500/20 flex items-center justify-center space-x-2 cursor-pointer active:scale-95"
               >
                 <span>🔓 OPEN PRODUCT</span>
                 <ExternalLink className="w-4 h-4" />

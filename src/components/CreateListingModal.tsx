@@ -453,7 +453,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-full bg-[#5B4DF5] hover:bg-[#4838EE] text-white font-bold py-2.5 px-4 rounded-xl transition cursor-pointer text-xs shadow-sm"
+            className="w-full bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-bold py-2.5 px-4 rounded-xl transition cursor-pointer text-xs shadow-sm"
           >
             Return to Marketplace
           </button>
@@ -472,7 +472,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
         {/* Header */}
         <div className="bg-[#F8F7FD] px-4 sm:px-6 py-3.5 sm:py-4 border-b border-[#EBE7F7] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <PlusCircle className="w-5 h-5 text-[#5B4DF5] shrink-0" />
+            <PlusCircle className="w-5 h-5 text-[#7C3AED] shrink-0" />
             <h2 className="font-extrabold text-[#0F172A] text-base sm:text-lg truncate">List Social Media Account</h2>
           </div>
           <button
@@ -509,8 +509,8 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                   onClick={() => setCategory(cat)}
                   className={`py-2 px-2.5 rounded-full font-bold border transition text-xs cursor-pointer flex items-center justify-center gap-1.5 min-w-0 ${
                     category === cat
-                      ? 'bg-[#EDE9FE] text-[#5B4DF5] border-[#5B4DF5] shadow-xs ring-2 ring-[#5B4DF5]/20'
-                      : 'bg-[#F8F7FD] text-[#64748B] border-[#EBE7F7] hover:border-[#5B4DF5]/40 hover:text-[#0F172A]'
+                      ? 'bg-[#EDE9FE] text-[#7C3AED] border-[#7C3AED] shadow-xs ring-2 ring-[#7C3AED]/20'
+                      : 'bg-[#F8F7FD] text-[#64748B] border-[#EBE7F7] hover:border-[#7C3AED]/40 hover:text-[#0F172A]'
                   }`}
                 >
                   <PlatformIcon category={cat} size="xs" />
@@ -530,7 +530,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
-                className="w-full bg-[#F8F7FD] text-[#0F172A] p-2.5 rounded-2xl border border-[#EBE7F7] focus:outline-none focus:border-[#5B4DF5] focus:bg-white"
+                className="w-full bg-[#F8F7FD] text-[#0F172A] p-2.5 rounded-2xl border border-[#EBE7F7] focus:outline-none focus:border-[#7C3AED] focus:bg-white"
               />
             </div>
 
@@ -543,7 +543,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
                 required
-                className="w-full bg-[#F8F7FD] text-[#0F172A] p-2.5 rounded-2xl border border-[#EBE7F7] focus:outline-none focus:border-[#5B4DF5] focus:bg-white"
+                className="w-full bg-[#F8F7FD] text-[#0F172A] p-2.5 rounded-2xl border border-[#EBE7F7] focus:outline-none focus:border-[#7C3AED] focus:bg-white"
               />
             </div>
           </div>
@@ -556,7 +556,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
               placeholder="Describe account engagement, reach, audience demographics, monetization status, and general highlights for buyers..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full bg-[#F8F7FD] text-[#0F172A] p-3 rounded-2xl border border-[#EBE7F7] focus:outline-none focus:border-[#5B4DF5] focus:bg-white"
+              className="w-full bg-[#F8F7FD] text-[#0F172A] p-3 rounded-2xl border border-[#EBE7F7] focus:outline-none focus:border-[#7C3AED] focus:bg-white"
             />
           </div>
 
@@ -564,7 +564,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
           <div className="bg-[#F8F7FD] border border-[#EBE7F7] rounded-2xl p-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <label className="text-xs font-bold text-[#0F172A] flex items-center gap-1.5">
-                <Image className="w-3.5 h-3.5 text-[#5B4DF5]" />
+                <Image className="w-3.5 h-3.5 text-[#7C3AED]" />
                 <span>Product Image (Optional)</span>
               </label>
               <span className="text-[10px] text-[#64748B] font-medium">Shown on product card</span>
@@ -602,7 +602,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                     type="button"
                     disabled={uploadingImage}
                     onClick={() => fileInputRef.current?.click()}
-                    className="px-2.5 py-1.5 bg-[#EDE9FE] hover:bg-[#DDD6FE] text-[#5B4DF5] font-bold text-[11px] rounded-lg transition cursor-pointer disabled:opacity-50"
+                    className="px-2.5 py-1.5 bg-[#EDE9FE] hover:bg-[#DDD6FE] text-[#7C3AED] font-bold text-[11px] rounded-lg transition cursor-pointer disabled:opacity-50"
                   >
                     Replace
                   </button>
@@ -621,10 +621,10 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                 type="button"
                 disabled={uploadingImage}
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full flex items-center justify-between gap-2 bg-white hover:bg-[#FAF8FE] border border-dashed border-[#DDD6FE] hover:border-[#5B4DF5] px-3 py-2.5 rounded-xl transition cursor-pointer text-left disabled:opacity-50"
+                className="w-full flex items-center justify-between gap-2 bg-white hover:bg-[#FAF8FE] border border-dashed border-[#DDD6FE] hover:border-[#7C3AED] px-3 py-2.5 rounded-xl transition cursor-pointer text-left disabled:opacity-50"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-[#EDE9FE] text-[#5B4DF5] flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-[#EDE9FE] text-[#7C3AED] flex items-center justify-center shrink-0">
                     <Upload className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
@@ -636,7 +636,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                     </span>
                   </div>
                 </div>
-                <span className="text-[11px] font-extrabold text-[#5B4DF5] bg-[#EDE9FE] px-2.5 py-1 rounded-lg shrink-0">
+                <span className="text-[11px] font-extrabold text-[#7C3AED] bg-[#EDE9FE] px-2.5 py-1 rounded-lg shrink-0">
                   Choose File
                 </span>
               </button>
@@ -651,14 +651,14 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
           <div className="bg-[#F8F7FD] border border-[#EBE7F7] p-4 sm:p-5 rounded-3xl space-y-4 shadow-xs relative overflow-hidden">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#EBE7F7] pb-3">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-[#EDE9FE] border border-[#DDD6FE] flex items-center justify-center text-[#5B4DF5]">
+                <div className="w-8 h-8 rounded-xl bg-[#EDE9FE] border border-[#DDD6FE] flex items-center justify-center text-[#7C3AED]">
                   <Key className="w-4 h-4" />
                 </div>
                 <div>
                   <h3 className="font-extrabold text-[#0F172A] text-sm flex items-center gap-2">
                     Product Stock / Inventory
-                    <span className="bg-white text-[#5B4DF5] border border-[#DDD6FE] text-[10px] px-2 py-0.5 rounded-full uppercase font-bold flex items-center gap-1 shadow-2xs">
-                      <Lock className="w-3 h-3 text-[#5B4DF5]" /> Private Escrow
+                    <span className="bg-white text-[#7C3AED] border border-[#DDD6FE] text-[10px] px-2 py-0.5 rounded-full uppercase font-bold flex items-center gap-1 shadow-2xs">
+                      <Lock className="w-3 h-3 text-[#7C3AED]" /> Private Escrow
                     </span>
                   </h3>
                   <p className="text-[11px] text-[#64748B]">
@@ -669,8 +669,8 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
 
               {/* Stock Count Pill */}
               <div className="flex items-center gap-2 self-start sm:self-auto">
-                <div className="px-3 py-1 bg-white border border-[#DDD6FE] rounded-xl text-[#5B4DF5] text-xs font-black flex items-center gap-1.5 shadow-2xs">
-                  <span className="w-2 h-2 rounded-full bg-[#5B4DF5] animate-pulse" />
+                <div className="px-3 py-1 bg-white border border-[#DDD6FE] rounded-xl text-[#7C3AED] text-xs font-black flex items-center gap-1.5 shadow-2xs">
+                  <span className="w-2 h-2 rounded-full bg-[#7C3AED] animate-pulse" />
                   <span>Available Stock: {inventoryAccounts.length}</span>
                 </div>
               </div>
@@ -678,9 +678,9 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
 
             {/* Privacy Alert Banner */}
             <div className="bg-white border border-[#EBE7F7] p-3 rounded-2xl flex items-start gap-2.5 text-xs text-[#64748B] shadow-2xs">
-              <ShieldCheck className="w-4 h-4 text-[#5B4DF5] shrink-0 mt-0.5" />
+              <ShieldCheck className="w-4 h-4 text-[#7C3AED] shrink-0 mt-0.5" />
               <p className="text-[11px] leading-relaxed">
-                <strong className="text-[#0F172A] font-bold">Confidential & Encrypted:</strong> Customers never see unused stock. Upon purchase, the server atomically reserves and reveals <span className="text-[#5B4DF5] font-bold">exactly ONE unique item</span> to the buyer.
+                <strong className="text-[#0F172A] font-bold">Confidential & Encrypted:</strong> Customers never see unused stock. Upon purchase, the server atomically reserves and reveals <span className="text-[#7C3AED] font-bold">exactly ONE unique item</span> to the buyer.
               </p>
             </div>
 
@@ -699,11 +699,11 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                   {inventoryAccounts.map((item, idx) => (
                     <div 
                       key={item.id}
-                      className="bg-[#F8F7FD] border border-[#EBE7F7] hover:border-[#5B4DF5]/40 p-2.5 rounded-xl flex items-center justify-between gap-3 text-xs transition"
+                      className="bg-[#F8F7FD] border border-[#EBE7F7] hover:border-[#7C3AED]/40 p-2.5 rounded-xl flex items-center justify-between gap-3 text-xs transition"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="bg-[#EDE9FE] text-[#5B4DF5] text-[10px] font-black px-2 py-0.5 rounded-md border border-[#DDD6FE]">
+                          <span className="bg-[#EDE9FE] text-[#7C3AED] text-[10px] font-black px-2 py-0.5 rounded-md border border-[#DDD6FE]">
                             Item #{idx + 1}
                           </span>
                           <span className="text-[#0F172A] font-mono font-medium truncate max-w-[240px]">
@@ -747,7 +747,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
 
             {/* Stock Credentials Form */}
             <div className="bg-white p-3.5 rounded-2xl border border-[#EBE7F7] space-y-3.5 shadow-2xs">
-              <span className="text-[10px] uppercase font-bold text-[#5B4DF5] tracking-wider block">
+              <span className="text-[10px] uppercase font-bold text-[#7C3AED] tracking-wider block">
                 {editingIndex !== null ? `Edit Stock Item #${editingIndex + 1}` : 'Enter Single Stock Item Details'}
               </span>
 
@@ -759,7 +759,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                       placeholder="e.g. CODE-001 or account@gmail.com"
                       value={accountEmail}
                       onChange={(e) => setAccountEmail(e.target.value)}
-                      className="w-full bg-[#F8F7FD] text-[#0F172A] text-xs p-2.5 rounded-xl border border-[#EBE7F7] focus:outline-none focus:border-[#5B4DF5] focus:bg-white font-mono"
+                      className="w-full bg-[#F8F7FD] text-[#0F172A] text-xs p-2.5 rounded-xl border border-[#EBE7F7] focus:outline-none focus:border-[#7C3AED] focus:bg-white font-mono"
                     />
                   </div>
 
@@ -771,7 +771,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                         placeholder="e.g. AccountPass123!"
                         value={accountPassword}
                         onChange={(e) => setAccountPassword(e.target.value)}
-                        className="w-full bg-[#F8F7FD] text-[#0F172A] text-xs p-2.5 pr-9 rounded-xl border border-[#EBE7F7] focus:outline-none focus:border-[#5B4DF5] focus:bg-white font-mono"
+                        className="w-full bg-[#F8F7FD] text-[#0F172A] text-xs p-2.5 pr-9 rounded-xl border border-[#EBE7F7] focus:outline-none focus:border-[#7C3AED] focus:bg-white font-mono"
                       />
                       <button
                         type="button"
@@ -789,28 +789,28 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                 <div className="space-y-2 pt-1 border-t border-[#EBE7F7]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <label className="text-[#0F172A] text-xs font-bold flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-[#5B4DF5]" />
+                      <Sparkles className="w-3.5 h-3.5 text-[#7C3AED]" />
                       <span>Custom Delivery Fields (Optional)</span>
                     </label>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => handleAddCustomField('Recovery Email')}
-                        className="text-[10px] font-bold bg-[#EDE9FE] text-[#5B4DF5] hover:bg-[#DDD6FE] px-2 py-0.5 rounded-lg transition cursor-pointer"
+                        className="text-[10px] font-bold bg-[#EDE9FE] text-[#7C3AED] hover:bg-[#DDD6FE] px-2 py-0.5 rounded-lg transition cursor-pointer"
                       >
                         + Recovery Email
                       </button>
                       <button
                         type="button"
                         onClick={() => handleAddCustomField('Gmail Recovery Password')}
-                        className="text-[10px] font-bold bg-[#EDE9FE] text-[#5B4DF5] hover:bg-[#DDD6FE] px-2 py-0.5 rounded-lg transition cursor-pointer"
+                        className="text-[10px] font-bold bg-[#EDE9FE] text-[#7C3AED] hover:bg-[#DDD6FE] px-2 py-0.5 rounded-lg transition cursor-pointer"
                       >
                         + Recovery Password
                       </button>
                       <button
                         type="button"
                         onClick={() => handleAddCustomField('Two-Factor Authenticator')}
-                        className="text-[10px] font-bold bg-[#EDE9FE] text-[#5B4DF5] hover:bg-[#DDD6FE] px-2 py-0.5 rounded-lg transition cursor-pointer"
+                        className="text-[10px] font-bold bg-[#EDE9FE] text-[#7C3AED] hover:bg-[#DDD6FE] px-2 py-0.5 rounded-lg transition cursor-pointer"
                       >
                         + 2FA / TOTP
                       </button>
@@ -831,7 +831,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                         placeholder="Field Name (e.g. Recovery Email)"
                         value={cf.label}
                         onChange={(e) => handleUpdateCustomField(cf.id, 'label', e.target.value)}
-                        className="w-full sm:w-2/5 bg-white text-[#0F172A] text-xs p-2 rounded-lg border border-[#EBE7F7] focus:outline-none focus:border-[#5B4DF5]"
+                        className="w-full sm:w-2/5 bg-white text-[#0F172A] text-xs p-2 rounded-lg border border-[#EBE7F7] focus:outline-none focus:border-[#7C3AED]"
                       />
                       <div className="flex items-center gap-2 flex-1 min-w-0">
                         <input
@@ -839,7 +839,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                           placeholder="Delivery Value"
                           value={cf.value}
                           onChange={(e) => handleUpdateCustomField(cf.id, 'value', e.target.value)}
-                          className="flex-1 min-w-0 bg-white text-[#0F172A] text-xs p-2 rounded-lg border border-[#EBE7F7] focus:outline-none focus:border-[#5B4DF5] font-mono"
+                          className="flex-1 min-w-0 bg-white text-[#0F172A] text-xs p-2 rounded-lg border border-[#EBE7F7] focus:outline-none focus:border-[#7C3AED] font-mono"
                         />
                         <button
                           type="button"
@@ -858,9 +858,9 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                   <button
                     type="button"
                     onClick={handleAddAccountToInventory}
-                    className="w-full bg-[#EDE9FE] hover:bg-[#DDD6FE] border border-[#DDD6FE] text-[#5B4DF5] font-extrabold text-xs py-2.5 px-4 rounded-xl transition cursor-pointer flex items-center justify-center gap-2"
+                    className="w-full bg-[#EDE9FE] hover:bg-[#DDD6FE] border border-[#DDD6FE] text-[#7C3AED] font-extrabold text-xs py-2.5 px-4 rounded-xl transition cursor-pointer flex items-center justify-center gap-2"
                   >
-                    <PlusCircle className="w-4 h-4 text-[#5B4DF5]" />
+                    <PlusCircle className="w-4 h-4 text-[#7C3AED]" />
                     <span>{editingIndex !== null ? '💾 Save Item Changes' : '＋ Add This Item to Stock'}</span>
                   </button>
                 </div>
@@ -876,7 +876,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                 placeholder="e.g. +2348012345678"
                 value={sellerWhatsapp}
                 onChange={(e) => setSellerWhatsapp(e.target.value)}
-                className="w-full bg-[#F8F7FD] text-[#0F172A] p-2.5 rounded-2xl border border-[#EBE7F7] focus:outline-none focus:border-[#5B4DF5] focus:bg-white"
+                className="w-full bg-[#F8F7FD] text-[#0F172A] p-2.5 rounded-2xl border border-[#EBE7F7] focus:outline-none focus:border-[#7C3AED] focus:bg-white"
               />
             </div>
 
@@ -887,7 +887,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
                 placeholder="e.g. @zenet_seller"
                 value={sellerTelegram}
                 onChange={(e) => setSellerTelegram(e.target.value)}
-                className="w-full bg-[#F8F7FD] text-[#0F172A] p-2.5 rounded-2xl border border-[#EBE7F7] focus:outline-none focus:border-[#5B4DF5] focus:bg-white"
+                className="w-full bg-[#F8F7FD] text-[#0F172A] p-2.5 rounded-2xl border border-[#EBE7F7] focus:outline-none focus:border-[#7C3AED] focus:bg-white"
               />
             </div>
           </div>
@@ -904,7 +904,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
             <button
               type="submit"
               disabled={loading || uploadingImage}
-              className="flex-1 bg-[#5B4DF5] hover:bg-[#4838EE] text-white font-extrabold py-3 rounded-full shadow-md transition cursor-pointer disabled:opacity-50 text-xs sm:text-sm flex items-center justify-center gap-2 zenet-btn-interactive"
+              className="flex-1 bg-[#7C3AED] hover:bg-[#6D28D9] text-white font-extrabold py-3 rounded-full shadow-md transition cursor-pointer disabled:opacity-50 text-xs sm:text-sm flex items-center justify-center gap-2 zenet-btn-interactive"
             >
               <PlusCircle className="w-4 h-4" />
               <span>{loading ? 'Publishing Listing...' : uploadingImage ? 'Uploading Image...' : 'Publish Account Listing'}</span>

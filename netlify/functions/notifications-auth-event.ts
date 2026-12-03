@@ -23,7 +23,7 @@ export const handler = async (event: any) => {
 
   try {
     const authHeader = event.headers?.authorization || event.headers?.Authorization;
-    const verifiedUser = parseAndVerifyToken(authHeader);
+    const verifiedUser = await parseAndVerifyToken(authHeader);
     if (!verifiedUser || !verifiedUser.email) {
       return {
         statusCode: 401,

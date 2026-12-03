@@ -488,21 +488,13 @@ export const handler = async (event: any) => {
 
   const { apiKey, hasApiKey, eurToNgnRate } = getVirtualSMSNumbersConfig();
 
-  // Helper to check owner status
+  // Helper to check owner status strictly via verified token
   const authHeader = event.headers?.authorization || event.headers?.Authorization;
-  const verifiedUser = parseAndVerifyToken(authHeader);
-  const callerEmail = (
-    event.headers?.['x-caller-email'] || 
-    event.headers?.['X-Caller-Email'] || 
-    queryParams.callerEmail || 
-    body.callerEmail || 
-    verifiedUser?.email || 
-    ''
-  ).toLowerCase().trim();
+  const verifiedUser = await parseAndVerifyToken(authHeader);
+  const callerEmail = (verifiedUser?.email || '').toLowerCase().trim();
 
   const isOwner = Boolean(
-    (verifiedUser?.email && OWNER_EMAILS.includes(verifiedUser.email.toLowerCase())) ||
-    (callerEmail && OWNER_EMAILS.includes(callerEmail))
+    verifiedUser?.email && OWNER_EMAILS.includes(verifiedUser.email.toLowerCase())
   );
 
   try {
@@ -960,13 +952,12 @@ export const handler = async (event: any) => {
 
       if (!countryIso) countryIso = 'US';
 
-      // Check if owner configured custom selling price for this service and country
+      // Check if owner configured custom selling price for this service and country; never trust client selectedPrice
       const { hasCustomPrice, customPrice: ownerCustomPrice } = getCustomPriceForServiceCountry(cleanService, countryIso, cachedPricingSettings.customPrices);
-      let customerPrice = Math.max(1, Math.round(providerEurCost * eurToNgnRate));
+      const activeEurRate = Number(cachedPricingSettings.eurToNgnRate) || Number(process.env.EUR_TO_NGN_RATE) || eurToNgnRate;
+      let customerPrice = Math.max(1, Math.round(providerEurCost * activeEurRate));
       if (hasCustomPrice && ownerCustomPrice !== null && ownerCustomPrice > 0) {
         customerPrice = ownerCustomPrice;
-      } else if (selectedPrice && Number(selectedPrice) > 0) {
-        customerPrice = Math.round(Number(selectedPrice));
       }
 
       // Check user wallet balance before doing anything
@@ -981,7 +972,7 @@ export const handler = async (event: any) => {
       }
 
       const userData = userSnap.data();
-      const currentBal = Number(userData.walletBalance ?? userData.balance ?? 0);
+      const currentBal = Math.max(Number(userData.walletBalance || 0), Number(userData.balance || 0));
 
       if (currentBal < customerPrice) {
         return {
@@ -1059,7 +1050,7 @@ export const handler = async (event: any) => {
         const uSnap = await tx.get(userRef);
         if (!uSnap.exists()) throw new Error('User profile not found');
         const uData = uSnap.data();
-        const cur = Number(uData.walletBalance ?? uData.balance ?? 0);
+        const cur = Math.max(Number(uData.walletBalance || 0), Number(uData.balance || 0));
         if (cur < customerPrice) {
           throw new Error(`Insufficient wallet balance. Order requires ₦${customerPrice.toLocaleString()}`);
         }
@@ -1166,6 +1157,13 @@ export const handler = async (event: any) => {
     // 8. ORDER STATUS (GET /status or action=status)
     // -----------------------------------------------------------------------
     if (action === 'status') {
+      if (!verifiedUser) {
+        return {
+          statusCode: 401,
+          headers,
+          body: JSON.stringify({ success: false, error: 'Unauthorized: Please sign in.' })
+        };
+      }
       const orderId = (queryParams.order_id || queryParams.orderId || queryParams.id || body.order_id || body.orderId || body.id || '').toString();
 
       if (!orderId) {
@@ -1198,7 +1196,7 @@ export const handler = async (event: any) => {
       }
 
       const orderData = orderSnap.data();
-      if (verifiedUser && orderData.userId !== verifiedUser.uid && !isOwner) {
+      if (orderData.userId !== verifiedUser.uid && !isOwner) {
         return {
           statusCode: 403,
           headers,
@@ -1389,6 +1387,13 @@ export const handler = async (event: any) => {
     // 9. CANCEL & REFUND ORDER (POST /cancel or action=cancel)
     // -----------------------------------------------------------------------
     if (action === 'cancel') {
+      if (!verifiedUser) {
+        return {
+          statusCode: 401,
+          headers,
+          body: JSON.stringify({ success: false, error: 'Unauthorized: Please sign in.' })
+        };
+      }
       const orderId = (body.order_id || body.orderId || body.id || queryParams.order_id || queryParams.orderId || queryParams.id || '').toString();
 
       if (!orderId) {
@@ -1421,7 +1426,7 @@ export const handler = async (event: any) => {
       }
 
       const orderData = orderSnap.data();
-      if (verifiedUser && orderData.userId !== verifiedUser.uid && !isOwner) {
+      if (orderData.userId !== verifiedUser.uid && !isOwner) {
         return {
           statusCode: 403,
           headers,
@@ -1592,6 +1597,13 @@ export const handler = async (event: any) => {
     // 10. COMPLETE ORDER (POST /complete or action=complete)
     // -----------------------------------------------------------------------
     if (action === 'complete') {
+      if (!verifiedUser) {
+        return {
+          statusCode: 401,
+          headers,
+          body: JSON.stringify({ success: false, error: 'Unauthorized: Please sign in.' })
+        };
+      }
       const orderId = (body.order_id || body.orderId || body.id || queryParams.order_id || queryParams.orderId || queryParams.id || '').toString();
 
       if (!orderId) {
@@ -1623,6 +1635,13 @@ export const handler = async (event: any) => {
       }
 
       const orderData = orderSnap.data();
+      if (orderData.userId !== verifiedUser.uid && !isOwner) {
+        return {
+          statusCode: 403,
+          headers,
+          body: JSON.stringify({ success: false, error: 'Forbidden: You do not own this order.' })
+        };
+      }
       if (orderData.providerOrderId && hasApiKey) {
         try {
           await queryVirtualSMSNumbers(`/activations/${orderData.providerOrderId}/complete`, {}, 'POST');
@@ -1901,6 +1920,13 @@ export const handler = async (event: any) => {
     // 13. GET CUSTOM PRICES / DETAILS (Owner)
     // -----------------------------------------------------------------------
     if (action === 'custom-prices' || action === 'get-custom-prices') {
+      if (!isOwner) {
+        return {
+          statusCode: 403,
+          headers,
+          body: JSON.stringify({ success: false, error: 'Forbidden: Owner permission required.' })
+        };
+      }
       await ensureServerAuthenticated();
       const db = getDb();
       await loadPricingSettingsFromDb(db, true);

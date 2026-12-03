@@ -1,4 +1,4 @@
-import { getDb, doc, getDoc, updateDoc, collection, query, where, getDocs, runTransaction } from './_firebase';
+import { getDb, ensureServerAuthenticated, parseAndVerifyToken, isAuthorizedOwnerEmail, isAuthorizedOwnerUid, doc, getDoc, updateDoc, collection, query, where, getDocs, runTransaction } from './_firebase';
 import { getEstraLogConfig, normalizeEstraLogServer, queryEstraLog } from './_estralog';
 
 const CORS_HEADERS = {
@@ -30,6 +30,22 @@ export const handler = async (event: any) => {
 
   const { apiKey } = getEstraLogConfig();
   const db = getDb();
+  const authHeader = event.headers?.authorization || event.headers?.Authorization;
+  const verifiedUser = await parseAndVerifyToken(authHeader);
+
+  const checkIsAdminOrOwner = async (): Promise<boolean> => {
+    if (!verifiedUser) return false;
+    if (isAuthorizedOwnerEmail(verifiedUser.email) || isAuthorizedOwnerUid(verifiedUser.uid)) return true;
+    if (!db) return false;
+    try {
+      const uSnap = await getDoc(doc(db, 'users', verifiedUser.uid));
+      if (uSnap.exists()) {
+        const uD = uSnap.data();
+        return isAuthorizedOwnerEmail(uD.email) || isAuthorizedOwnerUid(uD.uid) || uD.role === 'owner' || uD.role === 'admin';
+      }
+    } catch {}
+    return false;
+  };
 
   try {
     // 1. SERVERS
@@ -303,35 +319,26 @@ export const handler = async (event: any) => {
 
     // 5. BUY / ORDER
     if (action === 'buy' || action === 'order') {
-      const userId = body.userId || queryParams.userId;
-      const amount = Number(body.amount || 0);
+      if (!verifiedUser) {
+        return {
+          statusCode: 401,
+          headers: CORS_HEADERS,
+          body: JSON.stringify({ success: false, error: 'Authentication required to place an order.' })
+        };
+      }
+      const userId = verifiedUser.uid;
       const tab = (body.tab || queryParams.tab || 'usa').toString().toLowerCase();
       const rawServer = (body.server || queryParams.server || 'usa1').toString();
       const server = normalizeEstraLogServer(rawServer, tab);
       const countryId = (body.country || queryParams.country || '').toString();
       const serviceId = (body.service || queryParams.service || '').toString();
-
-      if (!userId) {
-        return {
-          statusCode: 400,
-          headers: CORS_HEADERS,
-          body: JSON.stringify({ success: false, error: 'User ID is required to place an order.' })
-        };
-      }
+      const optionId = String(body.optionId || queryParams.optionId || 'opt_1');
 
       if (!countryId || !serviceId) {
         return {
           statusCode: 400,
           headers: CORS_HEADERS,
           body: JSON.stringify({ success: false, error: 'Country and Service IDs are required from EstraLog Tools.' })
-        };
-      }
-
-      if (amount <= 0) {
-        return {
-          statusCode: 400,
-          headers: CORS_HEADERS,
-          body: JSON.stringify({ success: false, error: 'Invalid order amount.' })
         };
       }
 
@@ -343,7 +350,31 @@ export const handler = async (event: any) => {
         };
       }
 
+      // Authoritative server-side pricing lookup (never trust client body.amount)
+      let baseCost = 0;
+      try {
+        const priceRes = await queryEstraLog('price', { server, country: countryId, service: serviceId });
+        if (priceRes && priceRes.status === 'success' && priceRes.price) {
+          const parsed = parseFloat(priceRes.price);
+          if (!isNaN(parsed) && parsed > 0) baseCost = Math.round(parsed);
+        }
+      } catch {}
+      if (baseCost <= 0) {
+        return {
+          statusCode: 400,
+          headers: CORS_HEADERS,
+          body: JSON.stringify({ success: false, error: 'Service currently unavailable or out of stock on this route.' })
+        };
+      }
+
+      const margin = Math.max(350, Math.round(baseCost * 0.25));
+      const baseCustomerPrice = Math.ceil((baseCost + margin) / 50) * 50;
+      const optionExtra = optionId === 'opt_2' ? 350 : (optionId === 'opt_3' ? 750 : 0);
+      const amount = baseCustomerPrice + optionExtra;
+
+      await ensureServerAuthenticated();
       const userRef = doc(db, 'users', userId);
+      const walletRef = doc(db, 'wallets', userId);
       const userSnap = await getDoc(userRef);
       if (!userSnap.exists()) {
         return {
@@ -354,7 +385,7 @@ export const handler = async (event: any) => {
       }
 
       const userData = userSnap.data();
-      const currentBalance = userData.walletBalance || 0;
+      const currentBalance = Math.max(Number(userData.walletBalance || 0), Number(userData.balance || 0));
       if (currentBalance < amount) {
         return {
           statusCode: 400,
@@ -401,17 +432,29 @@ export const handler = async (event: any) => {
 
       const orderId = `XTRA-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
       const allocatedPhone = String(xtraRes.phone).startsWith('+') ? String(xtraRes.phone) : `+${xtraRes.phone}`;
+      const nowIso = new Date().toISOString();
 
       await runTransaction(db, async (transaction) => {
         const uDoc = await transaction.get(userRef);
+        const wDoc = await transaction.get(walletRef);
         if (!uDoc.exists()) throw new Error('User profile not found.');
-        const uBal = uDoc.data().walletBalance || 0;
+        const uD = uDoc.data();
+        const wD = wDoc.exists() ? wDoc.data() : {};
+        const uBal = Math.max(Number(uD.walletBalance || 0), Number(uD.balance || 0), Number(wD.walletBalance || 0), Number(wD.balance || 0));
         if (uBal < amount) throw new Error('Insufficient wallet balance.');
 
+        const newBal = uBal - amount;
         transaction.update(userRef, {
-          walletBalance: uBal - amount,
-          updatedAt: new Date().toISOString()
+          walletBalance: newBal,
+          balance: newBal,
+          updatedAt: nowIso
         });
+        transaction.set(walletRef, {
+          userId,
+          walletBalance: newBal,
+          balance: newBal,
+          updatedAt: nowIso
+        }, { merge: true });
 
         const srvName = body.serviceName || xtraRes?.service_name || serviceId;
         const cName = body.countryName || xtraRes?.country_name || (countryId === '187' ? 'United States' : 'Global');
@@ -421,7 +464,7 @@ export const handler = async (event: any) => {
           orderId,
           orderRef: xtraRes?.order_ref || null,
           userId,
-          userEmail: body.userEmail || userData.email || '',
+          userEmail: verifiedUser.email || userData.email || '',
           provider: 'EstraLogTools',
           server: xtraRes?.server || server,
           country: cName,
@@ -429,12 +472,12 @@ export const handler = async (event: any) => {
           service: srvName,
           serviceId,
           amount,
-          wholesaleCost: Number(xtraRes?.price) || Math.round(amount * 0.7),
+          wholesaleCost: Number(xtraRes?.price) || baseCost,
           status: 'WAITING_FOR_SMS',
           phoneNumber: allocatedPhone,
           code: null,
           smsText: null,
-          createdAt: new Date().toISOString(),
+          createdAt: nowIso,
           expiresAt: new Date(Date.now() + 20 * 60 * 1000).toISOString()
         };
         transaction.set(orderDocRef, orderData);
@@ -456,6 +499,13 @@ export const handler = async (event: any) => {
 
     // 6. STATUS / SMS POLLING
     if (action === 'status' || action === 'sms') {
+      if (!verifiedUser) {
+        return {
+          statusCode: 401,
+          headers: CORS_HEADERS,
+          body: JSON.stringify({ success: false, error: 'Authentication required.' })
+        };
+      }
       const orderId = (queryParams.orderId || queryParams.order_id || body.orderId || body.order_id || '').toString();
       if (!orderId || !db) {
         return {
@@ -464,6 +514,7 @@ export const handler = async (event: any) => {
           body: JSON.stringify({ success: false, error: 'Order ID is required.' })
         };
       }
+      await ensureServerAuthenticated();
       const orderRef = doc(db, 'orders_service_number_2', orderId);
       const snap = await getDoc(orderRef);
       if (!snap.exists()) {
@@ -474,6 +525,14 @@ export const handler = async (event: any) => {
         };
       }
       const orderData = snap.data();
+      const isAdmin = await checkIsAdminOrOwner();
+      if (orderData.userId !== verifiedUser.uid && !isAdmin) {
+        return {
+          statusCode: 403,
+          headers: CORS_HEADERS,
+          body: JSON.stringify({ success: false, error: 'Forbidden: You do not own this order.' })
+        };
+      }
 
       // If upstream orderRef exists and waiting for SMS, check live status on EstraLogTools
       if (orderData.orderRef && orderData.status === 'WAITING_FOR_SMS') {
@@ -502,13 +561,25 @@ export const handler = async (event: any) => {
               };
             } else if (xtraStatus.state === 'cancelled') {
               const refundRef = doc(db, 'users', orderData.userId);
+              const refundWalletRef = doc(db, 'wallets', orderData.userId);
+              const nowIso = new Date().toISOString();
               await runTransaction(db, async (t) => {
+                const liveOrdSnap = await t.get(orderRef);
+                if (!liveOrdSnap.exists()) return;
+                const liveOrd = liveOrdSnap.data();
+                if (liveOrd.refunded || liveOrd.status === 'CANCELLED' || liveOrd.status === 'SMS_RECEIVED') return;
+
                 const uDoc = await t.get(refundRef);
+                const wDoc = await t.get(refundWalletRef);
                 if (uDoc.exists()) {
-                  const bal = uDoc.data().walletBalance || 0;
-                  t.update(refundRef, { walletBalance: bal + (orderData.amount || 0), updatedAt: new Date().toISOString() });
+                  const uD = uDoc.data();
+                  const wD = wDoc.exists() ? wDoc.data() : {};
+                  const bal = Math.max(Number(uD.walletBalance || 0), Number(uD.balance || 0), Number(wD.walletBalance || 0), Number(wD.balance || 0));
+                  const newBal = bal + (orderData.amount || 0);
+                  t.update(refundRef, { walletBalance: newBal, balance: newBal, updatedAt: nowIso });
+                  t.set(refundWalletRef, { userId: orderData.userId, walletBalance: newBal, balance: newBal, updatedAt: nowIso }, { merge: true });
                 }
-                t.update(orderRef, { status: 'CANCELLED', cancelledAt: new Date().toISOString() });
+                t.update(orderRef, { status: 'CANCELLED', refunded: true, cancelledAt: nowIso });
               });
               return {
                 statusCode: 200,
@@ -544,6 +615,13 @@ export const handler = async (event: any) => {
 
     // 7. CANCEL
     if (action === 'cancel') {
+      if (!verifiedUser) {
+        return {
+          statusCode: 401,
+          headers: CORS_HEADERS,
+          body: JSON.stringify({ success: false, error: 'Authentication required.' })
+        };
+      }
       const orderId = (body.orderId || body.order_id || queryParams.orderId || queryParams.order_id || '').toString();
       if (!orderId || !db) {
         return {
@@ -552,6 +630,7 @@ export const handler = async (event: any) => {
           body: JSON.stringify({ success: false, error: 'Order ID is required.' })
         };
       }
+      await ensureServerAuthenticated();
       const orderRef = doc(db, 'orders_service_number_2', orderId);
       const snap = await getDoc(orderRef);
       if (!snap.exists()) {
@@ -562,6 +641,14 @@ export const handler = async (event: any) => {
         };
       }
       const ord = snap.data();
+      const isAdmin = await checkIsAdminOrOwner();
+      if (ord.userId !== verifiedUser.uid && !isAdmin) {
+        return {
+          statusCode: 403,
+          headers: CORS_HEADERS,
+          body: JSON.stringify({ success: false, error: 'Forbidden: You do not own this order.' })
+        };
+      }
       if (ord.status === 'SMS_RECEIVED') {
         return {
           statusCode: 400,
@@ -569,7 +656,7 @@ export const handler = async (event: any) => {
           body: JSON.stringify({ success: false, error: 'SMS was already delivered. Order cannot be cancelled.' })
         };
       }
-      if (ord.status === 'CANCELLED') {
+      if (ord.status === 'CANCELLED' || ord.refunded) {
         return {
           statusCode: 200,
           headers: CORS_HEADERS,
@@ -586,18 +673,39 @@ export const handler = async (event: any) => {
       }
 
       const refundUserRef = doc(db, 'users', ord.userId);
+      const refundWalletRef = doc(db, 'wallets', ord.userId);
+      const nowIso = new Date().toISOString();
       await runTransaction(db, async (t) => {
+        const liveOrdSnap = await t.get(orderRef);
+        if (!liveOrdSnap.exists()) throw new Error('Order not found');
+        const liveOrd = liveOrdSnap.data();
+        if (liveOrd.refunded || liveOrd.status === 'CANCELLED' || liveOrd.status === 'SMS_RECEIVED') {
+          throw new Error('Order has already been cancelled or completed.');
+        }
+
         const uDoc = await t.get(refundUserRef);
+        const wDoc = await t.get(refundWalletRef);
         if (uDoc.exists()) {
-          const uData = uDoc.data();
+          const uD = uDoc.data();
+          const wD = wDoc.exists() ? wDoc.data() : {};
+          const curBal = Math.max(Number(uD.walletBalance || 0), Number(uD.balance || 0), Number(wD.walletBalance || 0), Number(wD.balance || 0));
+          const newBal = curBal + (ord.amount || 0);
           t.update(refundUserRef, {
-            walletBalance: (uData.walletBalance || 0) + (ord.amount || 0),
-            updatedAt: new Date().toISOString()
+            walletBalance: newBal,
+            balance: newBal,
+            updatedAt: nowIso
           });
+          t.set(refundWalletRef, {
+            userId: ord.userId,
+            walletBalance: newBal,
+            balance: newBal,
+            updatedAt: nowIso
+          }, { merge: true });
         }
         t.update(orderRef, {
           status: 'CANCELLED',
-          cancelledAt: new Date().toISOString()
+          refunded: true,
+          cancelledAt: nowIso
         });
       });
 
@@ -610,15 +718,27 @@ export const handler = async (event: any) => {
 
     // 8. ORDERS
     if (action === 'orders') {
-      const userId = (queryParams.userId || body.userId || '').toString();
-      if (!db || !userId) {
+      if (!verifiedUser) {
+        return {
+          statusCode: 401,
+          headers: CORS_HEADERS,
+          body: JSON.stringify({ success: false, error: 'Authentication required.' })
+        };
+      }
+      const isAdmin = await checkIsAdminOrOwner();
+      const userId = isAdmin && (queryParams.userId || body.userId)
+        ? (queryParams.userId || body.userId).toString()
+        : verifiedUser.uid;
+      if (!db) {
         return {
           statusCode: 200,
           headers: CORS_HEADERS,
           body: JSON.stringify({ success: true, orders: [] })
         };
       }
-      const q = query(collection(db, 'orders_service_number_2'), where('userId', '==', userId));
+      const q = isAdmin && queryParams.all === 'true'
+        ? query(collection(db, 'orders_service_number_2'))
+        : query(collection(db, 'orders_service_number_2'), where('userId', '==', userId));
       const snaps = await getDocs(q);
       const ordersList: any[] = [];
       snaps.forEach(docSnap => ordersList.push(docSnap.data()));
@@ -632,6 +752,14 @@ export const handler = async (event: any) => {
 
     // 9. LIVE BALANCE
     if (action === 'balance' || action === 'provider-balance') {
+      const isAdmin = await checkIsAdminOrOwner();
+      if (!isAdmin) {
+        return {
+          statusCode: 403,
+          headers: CORS_HEADERS,
+          body: JSON.stringify({ success: false, error: 'Forbidden: Admin/Owner authentication required.' })
+        };
+      }
       try {
         const balData = await queryEstraLog('balance');
         return {

@@ -1,4 +1,4 @@
-import { getDb, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, runTransaction, ensureServerAuthenticated, parseAndVerifyToken } from './_firebase';
+import { getDb, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, runTransaction, ensureServerAuthenticated, parseAndVerifyToken, isAuthorizedOwnerEmail, isAuthorizedOwnerUid } from './_firebase';
 
 // Helper to resolve Voiker API Key from any environment variable name variation, casing, headers, body, or Firestore
 const getVoikerApiKey = (fallbackKey?: string, explicitBodyKey?: string, headerKey?: string): string => {
@@ -324,9 +324,8 @@ export const handler = async (event: any) => {
     }
 
     const authHeader = event.headers?.authorization || event.headers?.Authorization;
-    const verified = parseAndVerifyToken(authHeader);
-    const callerEmail = (queryParams.callerEmail || body.callerEmail || event.headers?.['x-caller-email'] || event.headers?.['x-admin-email'] || verified?.email || '').toLowerCase().trim();
-    const isOwner = callerEmail === 'azeezmusharaf4@gmail.com' || verified?.email === 'azeezmusharaf4@gmail.com';
+    const verified = await parseAndVerifyToken(authHeader);
+    const isOwner = Boolean(verified && (isAuthorizedOwnerEmail(verified.email) || isAuthorizedOwnerUid(verified.uid)));
 
     // Helper: load pricing settings
     const getPricing = async () => {
@@ -468,9 +467,7 @@ export const handler = async (event: any) => {
 
     // 3. POST /order or /add
     if (action === 'order' || action === 'add' || action === 'buy') {
-      const authHeader = event.headers?.authorization || event.headers?.Authorization;
-      const verified = parseAndVerifyToken(authHeader);
-      const effectiveUserId = verified?.uid || body.userId;
+      const effectiveUserId = verified?.uid;
 
       const { serviceId, target, quantity, comments } = body;
       if (!serviceId || !target || !quantity) {
@@ -487,7 +484,7 @@ export const handler = async (event: any) => {
         return { statusCode: 404, headers, body: JSON.stringify({ success: false, error: 'User not found' }) };
       }
       const uData = userSnap.data();
-      const currentBal = Number(uData.walletBalance ?? uData.balance ?? 0);
+      const currentBal = Math.max(Number(uData.walletBalance || 0), Number(uData.balance || 0));
 
       const isViews = /view|play|stream|watch/i.test(`${serviceId} ${body.name || ''} ${body.type || ''}`);
       const effectiveMin = isViews ? 1000 : 100;
@@ -507,20 +504,41 @@ export const handler = async (event: any) => {
 
       const cleanServiceId = String(serviceId).replace(/^vk-/, '');
 
-      let ratePer1000 = Number(body.ratePer1000) || 0;
-      if (!ratePer1000) {
+      // Authoritative server-side rate lookup (never trust client-supplied body.ratePer1000)
+      let ratePer1000 = 0;
+      try {
+        const catSnap = await getDoc(doc(db, 'system_settings', 'voiker_catalogue'));
+        if (catSnap.exists()) {
+          const catData = catSnap.data();
+          if (Array.isArray(catData?.services) && catData.services.length > 0) {
+            const svc = catData.services.find((s: any) => s.id === serviceId || String(s.providerServiceId) === cleanServiceId);
+            if (svc?.providerRatePer1000 || svc?.ratePer1000) {
+              ratePer1000 = Number(svc.ratePer1000 || svc.providerRatePer1000);
+            }
+          }
+        }
+      } catch {}
+
+      if (!ratePer1000 && apiKey) {
         try {
-          const catSnap = await getDoc(doc(db, 'system_settings', 'voiker_catalogue'));
-          if (catSnap.exists()) {
-            const catData = catSnap.data();
-            if (Array.isArray(catData?.services) && catData.services.length > 0) {
-              const svc = catData.services.find((s: any) => s.id === serviceId || s.providerServiceId === cleanServiceId);
-              if (svc?.ratePer1000) ratePer1000 = Number(svc.ratePer1000);
+          const apiRes = await queryVoiker('services', {}, 'GET', apiKey);
+          if (Array.isArray(apiRes)) {
+            const svc = apiRes.find((raw: any) => String(raw.service || raw.id) === cleanServiceId);
+            if (svc) {
+              const priceUsd = Number(svc.rate || svc.price || 0);
+              ratePer1000 = Math.max(1, Math.round(priceUsd * usdRate));
             }
           }
         } catch {}
       }
-      if (!ratePer1000) ratePer1000 = 1500;
+
+      if (!ratePer1000 || ratePer1000 <= 0) {
+        return {
+          statusCode: 404,
+          headers,
+          body: JSON.stringify({ success: false, error: 'Selected Voiker service pricing could not be verified. Please refresh services and try again.' })
+        };
+      }
       const totalCharge = Math.max(1, Math.round((ratePer1000 / 1000) * orderQty));
 
       if (currentBal < totalCharge) {
@@ -689,42 +707,58 @@ export const handler = async (event: any) => {
 
     // 4. GET & POST /status
     if (action === 'status') {
+      if (!verified) {
+        return { statusCode: 401, headers, body: JSON.stringify({ success: false, error: 'Authentication required.' }) };
+      }
       const order = queryParams.order || body.order || queryParams.orderId || body.orderId;
       const orders = queryParams.orders || body.orders;
 
       if (orders && apiKey) {
+        if (!isOwner) {
+          return { statusCode: 403, headers, body: JSON.stringify({ success: false, error: 'Forbidden: Owner permission required.' }) };
+        }
         const batchRes = await queryVoiker('status', { orders }, 'GET', apiKey);
         return { statusCode: 200, headers, body: JSON.stringify({ success: true, statuses: batchRes }) };
       }
 
       if (order && apiKey) {
-        const sRes = await queryVoiker('status', { order }, 'GET', apiKey);
+        const cleanOrderId = String(order).trim();
+        let matchedDocRef: any = null;
+        let matchedOrderData: any = null;
+        if (db) {
+          const directRef = doc(db, 'social_boost_orders', cleanOrderId);
+          const directSnap = await getDoc(directRef);
+          if (directSnap.exists()) {
+            matchedDocRef = directRef;
+            matchedOrderData = directSnap.data();
+          } else {
+            const q = query(collection(db, 'social_boost_orders'), where('providerOrderId', '==', cleanOrderId));
+            const snap = await getDocs(q);
+            if (!snap.empty) {
+              matchedDocRef = doc(db, 'social_boost_orders', snap.docs[0].id);
+              matchedOrderData = snap.docs[0].data();
+            }
+          }
+        }
+
+        if (!matchedOrderData && !isOwner) {
+          return { statusCode: 404, headers, body: JSON.stringify({ success: false, error: 'Order not found.' }) };
+        }
+        if (matchedOrderData && !isOwner && matchedOrderData.userId !== verified.uid) {
+          return { statusCode: 403, headers, body: JSON.stringify({ success: false, error: 'Forbidden: You do not own this order.' }) };
+        }
+
+        const providerOrderParam = matchedOrderData?.providerOrderId || cleanOrderId;
+        const sRes = await queryVoiker('status', { order: providerOrderParam }, 'GET', apiKey);
         const providerStatus = sRes?.status || sRes?.details?.status;
 
-        // Sync to Firestore if order document exists
-        if (db && providerStatus) {
+        if (db && providerStatus && matchedDocRef && matchedOrderData) {
           try {
-            const cleanOrderId = String(order).trim();
-            const orderRef = doc(db, 'social_boost_orders', cleanOrderId);
-            const oSnap = await getDoc(orderRef);
-            if (oSnap.exists()) {
-              await updateDoc(orderRef, {
-                status: providerStatus.toLowerCase().replace(/\s+/g, '_'),
-                remains: sRes.remains !== undefined ? sRes.remains : (oSnap.data().remains ?? null),
-                updatedAt: new Date().toISOString()
-              });
-            } else {
-              // Try querying by providerOrderId
-              const q = query(collection(db, 'social_boost_orders'), where('providerOrderId', '==', cleanOrderId));
-              const snap = await getDocs(q);
-              snap.forEach(async (d) => {
-                await updateDoc(doc(db, 'social_boost_orders', d.id), {
-                  status: providerStatus.toLowerCase().replace(/\s+/g, '_'),
-                  remains: sRes.remains !== undefined ? sRes.remains : (d.data().remains ?? null),
-                  updatedAt: new Date().toISOString()
-                });
-              });
-            }
+            await updateDoc(matchedDocRef, {
+              status: providerStatus.toLowerCase().replace(/\s+/g, '_'),
+              remains: sRes.remains !== undefined ? sRes.remains : (matchedOrderData.remains ?? null),
+              updatedAt: new Date().toISOString()
+            });
           } catch {}
         }
 
@@ -736,14 +770,25 @@ export const handler = async (event: any) => {
 
     // 5. POST & GET /refill (action=refill)
     if (action === 'refill') {
-      const order = queryParams.order || body.order || queryParams.orderId || body.orderId;
+      if (!verified || !db) {
+        return { statusCode: 401, headers, body: JSON.stringify({ success: false, error: 'Authentication required.' }) };
+      }
+      const order = (queryParams.order || body.order || queryParams.orderId || body.orderId || '').toString().trim();
       if (!order) return { statusCode: 400, headers, body: JSON.stringify({ success: false, error: 'Order required' }) };
       if (!apiKey) return { statusCode: 503, headers, body: JSON.stringify({ success: false, error: 'VOIKER_API_KEY required' }) };
 
-      let rRes = await queryVoiker('refill', { order }, 'GET', apiKey);
+      const oSnap = await getDoc(doc(db, 'social_boost_orders', order));
+      if (!oSnap.exists()) return { statusCode: 404, headers, body: JSON.stringify({ success: false, error: 'Order not found' }) };
+      const oData = oSnap.data();
+      if (!isOwner && oData.userId !== verified.uid) {
+        return { statusCode: 403, headers, body: JSON.stringify({ success: false, error: 'Forbidden: You do not own this order.' }) };
+      }
+      const upstreamOrderId = oData.providerOrderId || order;
+
+      let rRes = await queryVoiker('refill', { order: upstreamOrderId }, 'GET', apiKey);
       if (!rRes || rRes.error) {
         try {
-          const postRes = await queryVoiker('refill', { order }, 'POST', apiKey);
+          const postRes = await queryVoiker('refill', { order: upstreamOrderId }, 'POST', apiKey);
           if (postRes && !postRes.error) rRes = postRes;
         } catch {}
       }
@@ -756,14 +801,25 @@ export const handler = async (event: any) => {
 
     // 6. POST & GET /cancel (action=cancel)
     if (action === 'cancel') {
-      const order = queryParams.order || body.order || queryParams.orderId || body.orderId;
+      if (!verified || !db) {
+        return { statusCode: 401, headers, body: JSON.stringify({ success: false, error: 'Authentication required.' }) };
+      }
+      const order = (queryParams.order || body.order || queryParams.orderId || body.orderId || '').toString().trim();
       if (!order) return { statusCode: 400, headers, body: JSON.stringify({ success: false, error: 'Order required' }) };
       if (!apiKey) return { statusCode: 503, headers, body: JSON.stringify({ success: false, error: 'VOIKER_API_KEY required' }) };
 
-      let cRes = await queryVoiker('cancel', { order }, 'GET', apiKey);
+      const oSnap = await getDoc(doc(db, 'social_boost_orders', order));
+      if (!oSnap.exists()) return { statusCode: 404, headers, body: JSON.stringify({ success: false, error: 'Order not found' }) };
+      const oData = oSnap.data();
+      if (!isOwner && oData.userId !== verified.uid) {
+        return { statusCode: 403, headers, body: JSON.stringify({ success: false, error: 'Forbidden: You do not own this order.' }) };
+      }
+      const upstreamOrderId = oData.providerOrderId || order;
+
+      let cRes = await queryVoiker('cancel', { order: upstreamOrderId }, 'GET', apiKey);
       if (!cRes || cRes.error) {
         try {
-          const postRes = await queryVoiker('cancel', { order }, 'POST', apiKey);
+          const postRes = await queryVoiker('cancel', { order: upstreamOrderId }, 'POST', apiKey);
           if (postRes && !postRes.error) cRes = postRes;
         } catch {}
       }
@@ -784,14 +840,28 @@ export const handler = async (event: any) => {
 
     // 7. GET /orders
     if (action === 'orders') {
-      const userId = queryParams.userId || body.userId;
-      if (!userId || !db) {
+      if (!verified) {
+        return { statusCode: 401, headers, body: JSON.stringify({ success: false, error: 'Authentication required.' }) };
+      }
+      const userId = isOwner && (queryParams.userId || body.userId)
+        ? (queryParams.userId || body.userId)
+        : verified.uid;
+      if (!db) {
         return { statusCode: 200, headers, body: JSON.stringify({ success: true, orders: [] }) };
       }
-      const q = query(collection(db, 'social_boost_orders'), where('userId', '==', userId));
+      const q = isOwner && queryParams.all === 'true'
+        ? query(collection(db, 'social_boost_orders'))
+        : query(collection(db, 'social_boost_orders'), where('userId', '==', userId));
       const snap = await getDocs(q);
       const orders: any[] = [];
-      snap.forEach(d => orders.push(d.data()));
+      snap.forEach(d => {
+        const dData = d.data();
+        if (!isOwner) {
+          delete dData.profit;
+          delete dData.providerRatePer1000;
+        }
+        orders.push(dData);
+      });
       orders.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
 
       return {
@@ -816,13 +886,13 @@ export const handler = async (event: any) => {
         return {
           statusCode: 200,
           headers,
-          body: JSON.stringify({ success: true, message: 'Settings saved', settings: newSettings })
+          body: JSON.stringify({ success: true, message: 'Settings saved', settings: { ...newSettings, apiKey: undefined } })
         };
       }
       return {
         statusCode: 200,
         headers,
-        body: JSON.stringify({ success: true, settings: pricing })
+        body: JSON.stringify({ success: true, settings: { ...pricing, apiKey: undefined } })
       };
     }
 

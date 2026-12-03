@@ -11,7 +11,9 @@ import {
   query, 
   where, 
   getDocs, 
-  runTransaction 
+  runTransaction,
+  isAuthorizedOwnerEmail,
+  isAuthorizedOwnerUid
 } from './_firebase';
 import { sendWalletWithdrawalUpdateEmail, sendRefundSuccessEmail } from '../../src/server/emailService';
 
@@ -51,7 +53,7 @@ export const handler = async (event: any) => {
 
   try {
     const authHeader = event.headers?.authorization || event.headers?.Authorization;
-    const verifiedUser = parseAndVerifyToken(authHeader);
+    const verifiedUser = await parseAndVerifyToken(authHeader);
     if (!verifiedUser) {
       return {
         statusCode: 401,
@@ -164,14 +166,16 @@ export const handler = async (event: any) => {
         }
 
         const uSnap = await transaction.get(userDocRef);
+        const wSnap = await transaction.get(walletDocRef);
         if (!uSnap.exists()) {
           throw new Error('User record not found.');
         }
 
         const uData = uSnap.data();
-        const currentBalance = typeof uData.walletBalance === 'number'
-          ? uData.walletBalance
-          : Number(uData.walletBalance || uData.balance || 0);
+        const wData = wSnap.exists() ? wSnap.data() : {};
+        const uBal = Number(uData.walletBalance ?? uData.balance ?? 0);
+        const wBal = Number(wData.walletBalance ?? wData.balance ?? 0);
+        const currentBalance = Math.max(isNaN(uBal) ? 0 : uBal, isNaN(wBal) ? 0 : wBal);
 
         if (currentBalance < amount) {
           throw new Error(`Insufficient withdrawable balance. Your available balance is ₦${currentBalance.toLocaleString()}, but you requested ₦${amount.toLocaleString()}.`);
@@ -284,11 +288,14 @@ export const handler = async (event: any) => {
     // Helper to check Owner / Admin rights
     // -------------------------------------------------------------
     const checkIsAdminOrOwner = async (): Promise<boolean> => {
+      if (isAuthorizedOwnerEmail(verifiedUser.email) || isAuthorizedOwnerUid(verifiedUser.uid)) {
+        return true;
+      }
       const userDocRef = doc(db, 'users', verifiedUser.uid);
       const userDocSnap = await getDoc(userDocRef);
       const userData = userDocSnap.exists() ? userDocSnap.data() : {};
       const email = verifiedUser.email || userData.email || '';
-      const isOwner = email === 'azeezmusharaf4@gmail.com' || userData.role === 'admin' || userData.role === 'owner';
+      const isOwner = isAuthorizedOwnerEmail(email) || isAuthorizedOwnerUid(userData.uid) || userData.role === 'admin' || userData.role === 'owner';
       return isOwner;
     };
 

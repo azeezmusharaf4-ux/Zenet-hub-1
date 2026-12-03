@@ -1,3 +1,5 @@
+import { parseAndVerifyToken } from './_firebase';
+
 export const handler = async (event: any) => {
   const headers = {
     'Access-Control-Allow-Origin': '*',
@@ -15,6 +17,12 @@ export const handler = async (event: any) => {
   }
 
   try {
+    const authHeader = event.headers?.authorization || event.headers?.Authorization;
+    const verifiedUser = await parseAndVerifyToken(authHeader);
+    if (!verifiedUser) {
+      return { statusCode: 401, headers, body: JSON.stringify({ error: 'Authentication required' }) };
+    }
+
     let payload: any = {};
     try {
       payload = typeof event.body === 'string' ? JSON.parse(event.body || '{}') : (event.body || {});

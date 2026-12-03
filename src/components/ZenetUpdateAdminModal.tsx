@@ -369,7 +369,7 @@ export const ZenetUpdateAdminModal: React.FC<ZenetUpdateAdminModalProps> = ({
           </p>
           <button
             onClick={onClose}
-            className="w-full px-6 py-2.5 rounded-xl bg-[#5B4DF5] hover:bg-[#4839EB] text-white text-xs font-black transition cursor-pointer"
+            className="w-full px-6 py-2.5 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-black transition cursor-pointer"
           >
             Close Window
           </button>
@@ -387,16 +387,16 @@ export const ZenetUpdateAdminModal: React.FC<ZenetUpdateAdminModalProps> = ({
         {/* Header */}
         <div className="relative p-5 sm:p-6 bg-white border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center space-x-3.5">
-            <div className="p-3 rounded-2xl bg-[#EDE9FE] border border-[#DDD6FE] text-[#5B4DF5] shadow-xs flex items-center justify-center">
-              <Sparkles className="w-6 h-6 text-[#5B4DF5]" />
+            <div className="p-3 rounded-2xl bg-[#EDE9FE] border border-[#DDD6FE] text-[#7C3AED] shadow-xs flex items-center justify-center">
+              <Sparkles className="w-6 h-6 text-[#7C3AED]" />
             </div>
             <div>
               <div className="flex items-center space-x-2">
                 <h3 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
                   Add Product to Generate Update
                 </h3>
-                <span className="bg-[#EDE9FE] text-[#5B4DF5] border border-[#DDD6FE] font-black text-[9px] px-2.5 py-0.5 rounded-full uppercase tracking-wider flex items-center gap-1 shadow-xs">
-                  <ShieldCheck className="w-3 h-3 text-[#5B4DF5]" />
+                <span className="bg-[#EDE9FE] text-[#7C3AED] border border-[#DDD6FE] font-black text-[9px] px-2.5 py-0.5 rounded-full uppercase tracking-wider flex items-center gap-1 shadow-xs">
+                  <ShieldCheck className="w-3 h-3 text-[#7C3AED]" />
                   OWNER ONLY
                 </span>
               </div>

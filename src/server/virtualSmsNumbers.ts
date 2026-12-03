@@ -800,7 +800,7 @@ export const handleVirtualSMSNumbersGateway = async (
   res: express.Response,
   db: Firestore | null,
   firebaseProjectId: string,
-  verifyFirebaseIdToken: (authHeader: string | undefined, projectId: string) => string | null,
+  verifyFirebaseIdToken: (authHeader: string | undefined, projectId: string) => Promise<string | null> | string | null,
   explicitAction?: string
 ) => {
   res.setHeader('Content-Type', 'application/json');
@@ -817,15 +817,14 @@ export const handleVirtualSMSNumbersGateway = async (
     const isOwnerRequest = async (): Promise<boolean> => {
       try {
         const authHeader = req.headers.authorization;
-        let authUid = authHeader ? verifyFirebaseIdToken(authHeader, firebaseProjectId) : null;
+        const authUid = authHeader ? await verifyFirebaseIdToken(authHeader, firebaseProjectId) : null;
         if (!authUid) {
-          authUid = (req.body?.userId || req.query?.userId || '').toString() || null;
+          return false;
         }
-        const emailCandidate = (req.body?.callerEmail || req.query?.callerEmail || req.body?.userEmail || req.query?.userEmail || '').toString().toLowerCase().trim();
-        if (isAuthorizedOwnerEmail(emailCandidate) || (authUid && isAuthorizedOwnerUid(authUid))) {
+        if (isAuthorizedOwnerUid(authUid)) {
           return true;
         }
-        if (authUid && db) {
+        if (db) {
           const userRef = doc(db, 'users', authUid);
           const userSnap = await getDoc(userRef);
           if (userSnap.exists()) {
@@ -842,14 +841,11 @@ export const handleVirtualSMSNumbersGateway = async (
       return false;
     };
 
-    // Enforce auth on stateful actions
+    // Enforce auth strictly via cryptographically verified Firebase token on stateful actions
     const statefulActions = ['buy', 'cancel', 'status', 'orders', 'complete'];
     if (statefulActions.includes(action)) {
       const authHeader = req.headers.authorization;
-      let authUid = authHeader ? verifyFirebaseIdToken(authHeader, firebaseProjectId) : null;
-      if (!authUid) {
-        authUid = (req.body?.userId || req.query?.userId || '').toString() || null;
-      }
+      const authUid = authHeader ? await verifyFirebaseIdToken(authHeader, firebaseProjectId) : null;
       if (!authUid) {
         return res.status(401).json({ success: false, error: 'Unauthorized: Valid user authentication is required.' });
       }
@@ -1293,8 +1289,11 @@ export const handleVirtualSMSNumbersGateway = async (
                     }
                     const uSnap = await tx.get(userRef);
                     if (uSnap.exists()) {
-                      const cur = Number(uSnap.data().walletBalance ?? 0);
-                      tx.update(userRef, { walletBalance: cur + refundAmount, updatedAt: nowIso });
+                      const uD = uSnap.data();
+                      const cur = Math.max(Number(uD.walletBalance || 0), Number(uD.balance || 0));
+                      const newBal = cur + refundAmount;
+                      tx.update(userRef, { walletBalance: newBal, balance: newBal, updatedAt: nowIso });
+                      tx.set(doc(db, 'wallets', orderData.userId), { userId: orderData.userId, walletBalance: newBal, balance: newBal, updatedAt: nowIso }, { merge: true });
                     }
                     tx.update(orderRef, {
                       status: 'EXPIRED',
@@ -1353,8 +1352,11 @@ export const handleVirtualSMSNumbersGateway = async (
                   }
                   const uSnap = await tx.get(userRef);
                   if (uSnap.exists()) {
-                    const cur = Number(uSnap.data().walletBalance ?? 0);
-                    tx.update(userRef, { walletBalance: cur + refundAmount, updatedAt: nowIso });
+                    const uD = uSnap.data();
+                    const cur = Math.max(Number(uD.walletBalance || 0), Number(uD.balance || 0));
+                    const newBal = cur + refundAmount;
+                    tx.update(userRef, { walletBalance: newBal, balance: newBal, updatedAt: nowIso });
+                    tx.set(doc(db, 'wallets', orderData.userId), { userId: orderData.userId, walletBalance: newBal, balance: newBal, updatedAt: nowIso }, { merge: true });
                   }
                   tx.update(orderRef, {
                     status: 'CANCELLED',
@@ -1755,13 +1757,12 @@ export const handleVirtualSMSNumbersGateway = async (
 
           if (!countryIso) countryIso = 'US'; // default canonical fallback country
 
-          // Check if owner configured custom selling price for this service and country
+          // Check if owner configured custom selling price for this service and country; never accept client-supplied price
           const { hasCustomPrice, customPrice: ownerCustomPrice } = getCustomPriceForServiceCountry(cleanService, countryIso, cachedPricingSettings.customPrices);
-          let customerPrice = Math.max(1, Math.round(providerEurCost * eurToNgnRate));
+          const activeEurRate = Number(cachedPricingSettings.eurToNgnRate) || Number(process.env.EUR_TO_NGN_RATE) || eurToNgnRate;
+          let customerPrice = Math.max(1, Math.round(providerEurCost * activeEurRate));
           if (hasCustomPrice && ownerCustomPrice !== null && ownerCustomPrice > 0) {
             customerPrice = ownerCustomPrice;
-          } else if (selectedPrice && Number(selectedPrice) > 0) {
-            customerPrice = Math.round(Number(selectedPrice));
           }
 
           // 3. User Wallet Balance Pre-Check (Reject immediately if balance insufficient)
@@ -1771,7 +1772,7 @@ export const handleVirtualSMSNumbersGateway = async (
             return res.status(404).json({ success: false, error: 'User profile not found.' });
           }
           const userData = userSnap.data();
-          const currentBal = Number(userData.walletBalance ?? userData.balance ?? 0);
+          const currentBal = Math.max(Number(userData.walletBalance || 0), Number(userData.balance || 0));
 
           if (currentBal < customerPrice) {
             return res.status(400).json({
@@ -1843,7 +1844,7 @@ export const handleVirtualSMSNumbersGateway = async (
             const uSnap = await tx.get(userRef);
             if (!uSnap.exists()) throw new Error('User profile not found');
             const uData = uSnap.data();
-            const cur = Number(uData.walletBalance ?? uData.balance ?? 0);
+            const cur = Math.max(Number(uData.walletBalance || 0), Number(uData.balance || 0));
             if (cur < customerPrice) {
               throw new Error(`Insufficient wallet balance. Order requires ₦${customerPrice.toLocaleString()}`);
             }
@@ -2092,7 +2093,8 @@ export const handleVirtualSMSNumbersGateway = async (
 
           const uSnap = await tx.get(userRef);
           if (uSnap.exists()) {
-            const curBal = Number(uSnap.data().walletBalance ?? 0);
+            const uD = uSnap.data();
+            const curBal = Math.max(Number(uD.walletBalance || 0), Number(uD.balance || 0));
             tx.update(userRef, {
               walletBalance: curBal + refundPrice,
               balance: curBal + refundPrice,

@@ -24,6 +24,7 @@ import { AccountListing, CategoryType, FilterState, Inquiry, UserProfile, Purcha
 import { isCategoryMatch } from './utils/category';
 import { safeApiFetch } from './utils/api';
 import { isPublicActiveListing, isListingPendingApproval } from './utils/listingVisibility';
+import { parseTxTimestamp } from './utils/date';
 
 import { Sidebar } from './components/Sidebar';
 import { Navbar } from './components/Navbar';
@@ -632,8 +633,8 @@ export default function App() {
         ? raw 
         : (raw ? Number(raw) : 0);
       const safeBalance = isNaN(balance) ? 0 : balance;
-      if (safeBalance > 0) {
-        setWalletBalance((prev) => (prev !== safeBalance ? Math.max(prev, safeBalance) : prev));
+      if (safeBalance >= 0) {
+        setWalletBalance(safeBalance);
         setIsWalletLoading(false);
         safeLocalStorage.setItem(`zenet_cached_wallet_balance_${user.uid}`, String(safeBalance));
         safeLocalStorage.setItem('zenet_cached_wallet_balance', String(safeBalance));
@@ -677,7 +678,9 @@ export default function App() {
         const rawBal = (data as any)?.walletBalance !== undefined ? (data as any)?.walletBalance : (data as any)?.balance;
         const numBal = typeof rawBal === 'number' ? rawBal : (rawBal !== undefined ? Number(rawBal) : null);
         if (numBal !== null && !isNaN(numBal)) {
-          confirmedBal = confirmedBal !== null ? Math.max(confirmedBal, numBal) : numBal;
+          if (confirmedBal === null) {
+            confirmedBal = numBal;
+          }
         }
         setAndCacheUserProfile({
           ...data,
@@ -1212,26 +1215,6 @@ export default function App() {
                   safeLocalStorage.setItem('zenet_cached_wallet_balance', String(newBal));
                   safeLocalStorage.setItem('zenet_wallet_user_id', currentUser.uid);
                   setUserProfile((prev) => prev ? { ...prev, walletBalance: newBal, balance: newBal } : prev);
-
-                  // Immediately persist verified balance directly to user's wallet in the database
-                  try {
-                    await Promise.all([
-                      setDoc(doc(db, 'wallets', currentUser.uid), {
-                        userId: currentUser.uid,
-                        userEmail: currentUser.email || '',
-                        walletBalance: newBal,
-                        balance: newBal,
-                        updatedAt: new Date().toISOString()
-                      }, { merge: true }),
-                      setDoc(doc(db, 'users', currentUser.uid), {
-                        walletBalance: newBal,
-                        balance: newBal,
-                        updatedAt: new Date().toISOString()
-                      }, { merge: true })
-                    ]);
-                  } catch (pSaveErr) {
-                    console.warn('[Paystack Auto-Verify] Database persistence notice:', pSaveErr);
-                  }
                 }
 
                 if (creditedAmount > 0) {
@@ -1495,25 +1478,37 @@ export default function App() {
             setActiveView('marketplace');
           }
 
-          const profilePayload = { ...profileData };
-          // Preserve the verified wallet balance on the user record in Firestore
-          profilePayload.walletBalance = safeExistingBal;
-          profilePayload.balance = safeExistingBal;
-
-          // CRITICAL: NEVER downgrade or overwrite an existing database role on login sync!
           if (docSnap && docSnap.exists()) {
-            const currentDbRole = docSnap.data().role;
-            if (currentDbRole === 'admin' || currentDbRole === 'owner') {
-              profilePayload.role = currentDbRole;
-            } else if (!isAuthorizedOwnerEmail(currentUser.email) && !isAuthorizedOwnerUid(currentUser.uid)) {
-              // Never touch role field for non-owner user syncs to prevent accidental role resets
-              delete (profilePayload as any).role;
-            }
-          }
+            const profilePayload: Record<string, any> = { ...profileData };
+            // Security: Client must never write protected financial or role fields to Firestore
+            delete profilePayload.walletBalance;
+            delete profilePayload.balance;
+            delete profilePayload.role;
+            delete profilePayload.totalPurchasesAmount;
+            delete profilePayload.totalReferralEarnings;
+            delete profilePayload.referralRewardClaimed;
+            delete profilePayload.sellerTotalRevenue;
+            delete profilePayload.sellerGrossSales;
+            delete profilePayload.sellerOwnerFee;
+            delete profilePayload.sellerCompletedSales;
 
-          await setDoc(userRef, sanitizeFirestorePayload(profilePayload), { merge: true }).catch((docErr) => {
-            console.warn('User profile background sync notice:', docErr);
-          });
+            await setDoc(userRef, sanitizeFirestorePayload(profilePayload), { merge: true }).catch((docErr) => {
+              console.warn('User profile background sync notice:', docErr);
+            });
+          } else if (docSnap && !docSnap.exists()) {
+            const newUserPayload: Record<string, any> = {
+              ...profileData,
+              walletBalance: 0,
+              balance: 0,
+              totalPurchasesAmount: 0,
+              totalReferralEarnings: 0,
+              referralRewardClaimed: false,
+              role: isAuthorizedOwnerEmail(currentUser.email) || isAuthorizedOwnerUid(currentUser.uid) ? 'owner' : 'buyer'
+            };
+            await setDoc(userRef, sanitizeFirestorePayload(newUserPayload), { merge: true }).catch((docErr) => {
+              console.warn('New user profile creation notice:', docErr);
+            });
+          }
         } catch (err) {
           console.warn('Error during user profile sync:', err);
         }
@@ -1697,7 +1692,7 @@ export default function App() {
         id: d.id,
         ...d.data()
       } as WalletTransaction));
-      data.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      data.sort((a, b) => parseTxTimestamp(b.date || b.createdAt || 0) - parseTxTimestamp(a.date || a.createdAt || 0));
       setWalletTransactions(data);
     }, (err) => {
       console.warn('Wallet transactions listener notice:', err);
@@ -2107,23 +2102,12 @@ export default function App() {
       console.warn('Seller notification notice:', err);
     }
 
-    // 4. Update buyer total purchases spend
+    // 4. Update local buyer spend state (server transactions persist authoritative totalPurchasesAmount)
     try {
       const currentTotalSpent = (userProfile?.totalPurchasesAmount || 0) + paidAmount;
-      const buyerUserRef = doc(db, 'users', user.uid);
-      const buyerUpdates: Partial<UserProfile> = {
-        totalPurchasesAmount: currentTotalSpent
-      };
-      await setDoc(buyerUserRef, buyerUpdates, { merge: true });
-      setUserProfile(prev => prev ? { ...prev, ...buyerUpdates } : prev);
-
-      const referrerId = userProfile?.referredBy;
-      if (referrerId) {
-        const refDocRef = doc(db, 'referrals', `ref_${user.uid}`);
-        await setDoc(refDocRef, { totalSpent: currentTotalSpent }, { merge: true }).catch(() => null);
-      }
+      setUserProfile(prev => prev ? { ...prev, totalPurchasesAmount: currentTotalSpent } : prev);
     } catch (spendErr) {
-      console.warn('Buyer total spend update notice:', spendErr);
+      console.warn('Buyer total spend state update notice:', spendErr);
     }
 
     // Close checkout and show completed order modal with credentials

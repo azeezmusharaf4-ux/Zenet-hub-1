@@ -1132,7 +1132,7 @@ export const handleVoikerGateway = async (
   res: express.Response,
   db: Firestore | null,
   firebaseProjectId: string,
-  verifyFirebaseIdToken: (authHeader: string | undefined, projectId: string) => string | null,
+  verifyFirebaseIdToken: (authHeader: string | undefined, projectId: string) => Promise<string | null> | string | null,
   explicitAction?: string
 ) => {
   res.setHeader('Content-Type', 'application/json');
@@ -1147,19 +1147,18 @@ export const handleVoikerGateway = async (
     const settings = await loadVoikerPricingSettings(activeDb);
     const config = getVoikerConfig(settings?.apiKey, bodyKey, headerKey);
 
-    // Helper: Determine if caller is an authorized owner (Super Admin)
+    // Helper: Determine if caller is an authorized owner (Super Admin) strictly via verified token
     const isOwnerRequest = async (): Promise<boolean> => {
       try {
         const authHeader = req.headers.authorization;
-        let authUid = authHeader ? verifyFirebaseIdToken(authHeader, firebaseProjectId) : null;
+        const authUid = authHeader ? await verifyFirebaseIdToken(authHeader, firebaseProjectId) : null;
         if (!authUid) {
-          authUid = (req.body?.userId || req.query?.userId || '').toString() || null;
+          return false;
         }
-        const emailCandidate = (req.body?.callerEmail || req.query?.callerEmail || req.headers['x-caller-email'] || req.headers['x-admin-email'] || '').toString().toLowerCase().trim();
-        if (isAuthorizedOwnerEmail(emailCandidate) || (authUid && isAuthorizedOwnerUid(authUid))) {
+        if (isAuthorizedOwnerUid(authUid)) {
           return true;
         }
-        if (authUid && activeDb) {
+        if (activeDb) {
           const userRef = doc(activeDb, 'users', authUid);
           const userSnap = await getDoc(userRef);
           if (userSnap.exists()) {
@@ -1393,26 +1392,7 @@ export const handleVoikerGateway = async (
       if (!authHeader) {
         return res.status(401).json({ success: false, error: 'Please sign in to place a boosting order.' });
       }
-      let uid = verifyFirebaseIdToken(authHeader, firebaseProjectId);
-
-      // Robust fallback: if header decoding needs claim check against req.body.userId
-      if (!uid && req.body?.userId && typeof req.body.userId === 'string') {
-        const candidateUid = req.body.userId.trim();
-        if (authHeader.startsWith('Bearer ')) {
-          try {
-            const raw = authHeader.substring(7).split('.')[1];
-            let b64 = raw.replace(/-/g, '+').replace(/_/g, '/');
-            while (b64.length % 4) b64 += '=';
-            const p = JSON.parse(Buffer.from(b64, 'base64').toString('utf8'));
-            const sub = p.sub || p.user_id;
-            const now = Math.floor(Date.now() / 1000);
-            if (sub === candidateUid && (!p.exp || (p.exp + 300) > now)) {
-              uid = candidateUid;
-            }
-          } catch {}
-        }
-      }
-
+      const uid = await verifyFirebaseIdToken(authHeader, firebaseProjectId);
       if (!uid) {
         return res.status(401).json({ success: false, error: 'Invalid or expired session token. Please sign in again.' });
       }
@@ -1692,17 +1672,20 @@ export const handleVoikerGateway = async (
     // ------------------------------------------------------------------------
     if (action === 'status') {
       const authHeader = req.headers.authorization;
-      let callerUid: string | null = null;
-      if (authHeader) {
-        callerUid = verifyFirebaseIdToken(authHeader, firebaseProjectId);
+      const callerUid = authHeader ? await verifyFirebaseIdToken(authHeader, firebaseProjectId) : null;
+      if (!callerUid) {
+        return res.status(401).json({ success: false, error: 'Authentication required.' });
       }
       const isOwner = await isOwnerRequest();
 
       const orderParam = (req.query.order || req.body.order || req.query.orderId || req.body.orderId || '').toString().trim();
       const ordersParam = (req.query.orders || req.body.orders || '').toString().trim();
 
-      // 4a. Batch status query (action=status&orders=1,2,3)
+      // 4a. Batch status query (action=status&orders=1,2,3) - Owner only
       if (ordersParam) {
+        if (!isOwner) {
+          return res.status(403).json({ success: false, error: 'Forbidden: Owner permission required for batch order queries.' });
+        }
         if (!config.hasApiKey) {
           return res.status(503).json({ success: false, error: 'VOIKER_API_KEY is not configured.' });
         }
@@ -1734,7 +1717,10 @@ export const handleVoikerGateway = async (
         }
       }
 
-      if (matchedOrderDoc && !isOwner && callerUid && matchedOrderDoc.userId !== callerUid) {
+      if (!matchedOrderDoc && !isOwner) {
+        return res.status(404).json({ success: false, error: 'Order not found.' });
+      }
+      if (matchedOrderDoc && !isOwner && matchedOrderDoc.userId !== callerUid) {
         return res.status(403).json({ success: false, error: 'Unauthorized to view this order.' });
       }
 
@@ -1763,21 +1749,32 @@ export const handleVoikerGateway = async (
             newStatus = 'awaiting';
           } else if (rawStat.includes('cancel') || rawStat.includes('fail')) {
             newStatus = 'cancelled';
-            // Auto refund if cancelled by provider
+            // Auto refund if cancelled by provider (idempotent inside transaction)
             if (!matchedOrderDoc.refunded) {
               const uRef = doc(activeDb, 'users', matchedOrderDoc.userId);
+              const oRef = doc(activeDb, 'social_boost_orders', matchedOrderDoc.id);
+              const wRef = doc(activeDb, 'wallets', matchedOrderDoc.userId);
               const refundAmount = Number(matchedOrderDoc.price || matchedOrderDoc.totalCharge || 0);
+              const nowIso = new Date().toISOString();
               await runTransaction(activeDb, async (tx) => {
+                const liveOrderSnap = await tx.get(oRef);
+                if (!liveOrderSnap.exists()) return;
+                const liveOrder = liveOrderSnap.data();
+                if (liveOrder.refunded || liveOrder.status === 'cancelled') return;
+
                 const uSnap = await tx.get(uRef);
-                if (uSnap.exists()) {
-                  const cur = Number(uSnap.data().walletBalance || 0);
-                  tx.update(uRef, { walletBalance: cur + refundAmount });
+                if (uSnap.exists() && refundAmount > 0) {
+                  const uD = uSnap.data();
+                  const cur = Math.max(Number(uD.walletBalance || 0), Number(uD.balance || 0));
+                  const newBal = cur + refundAmount;
+                  tx.update(uRef, { walletBalance: newBal, balance: newBal, updatedAt: nowIso });
+                  tx.set(wRef, { userId: matchedOrderDoc.userId, walletBalance: newBal, balance: newBal, updatedAt: nowIso }, { merge: true });
                 }
-                tx.update(doc(activeDb, 'social_boost_orders', matchedOrderDoc.id), {
+                tx.update(oRef, {
                   status: 'cancelled',
                   refunded: true,
-                  refundedAt: new Date().toISOString(),
-                  updatedAt: new Date().toISOString()
+                  refundedAt: nowIso,
+                  updatedAt: nowIso
                 });
               });
               matchedOrderDoc.refunded = true;
@@ -1817,7 +1814,7 @@ export const handleVoikerGateway = async (
       if (!authHeader) {
         return res.status(401).json({ success: false, error: 'Authentication required.' });
       }
-      const uid = verifyFirebaseIdToken(authHeader, firebaseProjectId);
+      const uid = await verifyFirebaseIdToken(authHeader, firebaseProjectId);
       if (!uid || !activeDb) {
         return res.status(401).json({ success: false, error: 'Unauthorized.' });
       }
@@ -1889,7 +1886,7 @@ export const handleVoikerGateway = async (
       if (!authHeader) {
         return res.status(401).json({ success: false, error: 'Authentication required.' });
       }
-      const uid = verifyFirebaseIdToken(authHeader, firebaseProjectId);
+      const uid = await verifyFirebaseIdToken(authHeader, firebaseProjectId);
       if (!uid || !activeDb) {
         return res.status(401).json({ success: false, error: 'Unauthorized.' });
       }
@@ -1945,21 +1942,31 @@ export const handleVoikerGateway = async (
         );
 
         if (isCancelSuccess) {
-          // Atomic refund to customer wallet
+          // Atomic refund to customer wallet (with inside-transaction idempotency guard)
           const refundAmount = Number(orderData.price || orderData.totalCharge || 0);
           if (!orderData.refunded && refundAmount > 0) {
             const userRef = doc(activeDb, 'users', orderData.userId);
+            const walletRef = doc(activeDb, 'wallets', orderData.userId);
+            const nowIso = new Date().toISOString();
             await runTransaction(activeDb, async (tx) => {
+              const liveOrderSnap = await tx.get(orderRef);
+              if (!liveOrderSnap.exists()) return;
+              const liveOrder = liveOrderSnap.data();
+              if (liveOrder.refunded || liveOrder.status === 'cancelled') return;
+
               const uSnap = await tx.get(userRef);
               if (uSnap.exists()) {
-                const cur = Number(uSnap.data().walletBalance || 0);
-                tx.update(userRef, { walletBalance: cur + refundAmount });
+                const uD = uSnap.data();
+                const cur = Math.max(Number(uD.walletBalance || 0), Number(uD.balance || 0));
+                const newBal = cur + refundAmount;
+                tx.update(userRef, { walletBalance: newBal, balance: newBal, updatedAt: nowIso });
+                tx.set(walletRef, { userId: orderData.userId, walletBalance: newBal, balance: newBal, updatedAt: nowIso }, { merge: true });
               }
               tx.update(orderRef, {
                 status: 'cancelled',
                 refunded: true,
-                refundedAt: new Date().toISOString(),
-                updatedAt: new Date().toISOString()
+                refundedAt: nowIso,
+                updatedAt: nowIso
               });
             });
           }
@@ -1984,20 +1991,17 @@ export const handleVoikerGateway = async (
     // ------------------------------------------------------------------------
     if (action === 'orders') {
       const authHeader = req.headers.authorization;
-      let uid = authHeader ? verifyFirebaseIdToken(authHeader, firebaseProjectId) : null;
-      if (!uid) {
-        const candidateUid = (req.query.userId || req.body.userId || '').toString().trim();
-        if (candidateUid) {
-          uid = candidateUid;
-        }
-      }
+      const uid = authHeader ? await verifyFirebaseIdToken(authHeader, firebaseProjectId) : null;
       if (!uid || !activeDb) {
         return res.status(401).json({ success: false, error: 'Authentication required' });
       }
 
       const isOwner = await isOwnerRequest();
+      const targetQueryUid = isOwner && (req.query.userId || req.body.userId)
+        ? (req.query.userId || req.body.userId).toString().trim()
+        : uid;
       const ordersCol = collection(activeDb, 'social_boost_orders');
-      let q = query(ordersCol, where('userId', '==', uid));
+      let q = query(ordersCol, where('userId', '==', targetQueryUid));
       if (isOwner && req.query.all === 'true') {
         q = query(ordersCol);
       }
@@ -2043,21 +2047,32 @@ export const handleVoikerGateway = async (
                   newStatus = 'awaiting';
                 } else if (rawStat.includes('cancel') || rawStat.includes('fail')) {
                   newStatus = 'cancelled';
-                  // Automatic refund if canceled/failed upstream
+                  // Automatic refund if canceled/failed upstream (idempotent inside transaction)
                   if (!actOrder.refunded) {
                     const uRef = doc(activeDb, 'users', actOrder.userId);
+                    const oRef = doc(activeDb, 'social_boost_orders', actOrder.id);
+                    const wRef = doc(activeDb, 'wallets', actOrder.userId);
                     const refundAmount = Number(actOrder.price || actOrder.totalCharge || 0);
+                    const nowIso = new Date().toISOString();
                     await runTransaction(activeDb, async (tx) => {
+                      const liveOrderSnap = await tx.get(oRef);
+                      if (!liveOrderSnap.exists()) return;
+                      const liveOrder = liveOrderSnap.data();
+                      if (liveOrder.refunded || liveOrder.status === 'cancelled') return;
+
                       const uSnap = await tx.get(uRef);
-                      if (uSnap.exists()) {
-                        const cur = Number(uSnap.data().walletBalance || 0);
-                        tx.update(uRef, { walletBalance: cur + refundAmount });
+                      if (uSnap.exists() && refundAmount > 0) {
+                        const uD = uSnap.data();
+                        const cur = Math.max(Number(uD.walletBalance || 0), Number(uD.balance || 0));
+                        const newBal = cur + refundAmount;
+                        tx.update(uRef, { walletBalance: newBal, balance: newBal, updatedAt: nowIso });
+                        tx.set(wRef, { userId: actOrder.userId, walletBalance: newBal, balance: newBal, updatedAt: nowIso }, { merge: true });
                       }
-                      tx.update(doc(activeDb, 'social_boost_orders', actOrder.id), {
+                      tx.update(oRef, {
                         status: 'cancelled',
                         refunded: true,
-                        refundedAt: new Date().toISOString(),
-                        updatedAt: new Date().toISOString()
+                        refundedAt: nowIso,
+                        updatedAt: nowIso
                       });
                     });
                     actOrder.refunded = true;
@@ -2069,18 +2084,29 @@ export const handleVoikerGateway = async (
                     const refundAmount = Math.round((remains / Number(actOrder.quantity)) * Number(actOrder.price || 0));
                     if (refundAmount > 0) {
                       const uRef = doc(activeDb, 'users', actOrder.userId);
+                      const oRef = doc(activeDb, 'social_boost_orders', actOrder.id);
+                      const wRef = doc(activeDb, 'wallets', actOrder.userId);
+                      const nowIso = new Date().toISOString();
                       await runTransaction(activeDb, async (tx) => {
+                        const liveOrderSnap = await tx.get(oRef);
+                        if (!liveOrderSnap.exists()) return;
+                        const liveOrder = liveOrderSnap.data();
+                        if (liveOrder.partialRefunded || liveOrder.refunded) return;
+
                         const uSnap = await tx.get(uRef);
                         if (uSnap.exists()) {
-                          const cur = Number(uSnap.data().walletBalance || 0);
-                          tx.update(uRef, { walletBalance: cur + refundAmount });
+                          const uD = uSnap.data();
+                          const cur = Math.max(Number(uD.walletBalance || 0), Number(uD.balance || 0));
+                          const newBal = cur + refundAmount;
+                          tx.update(uRef, { walletBalance: newBal, balance: newBal, updatedAt: nowIso });
+                          tx.set(wRef, { userId: actOrder.userId, walletBalance: newBal, balance: newBal, updatedAt: nowIso }, { merge: true });
                         }
-                        tx.update(doc(activeDb, 'social_boost_orders', actOrder.id), {
+                        tx.update(oRef, {
                           status: 'partial',
                           partialRefunded: true,
                           partialRefundAmount: refundAmount,
                           remains,
-                          updatedAt: new Date().toISOString()
+                          updatedAt: nowIso
                         });
                       });
                       actOrder.partialRefunded = true;

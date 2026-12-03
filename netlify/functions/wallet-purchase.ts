@@ -1,4 +1,4 @@
-import { getDb, ensureServerAuthenticated, doc, getDoc, setDoc, updateDoc, collection, getDocs, parseAndVerifyToken } from './_firebase';
+import { getDb, ensureServerAuthenticated, doc, getDoc, setDoc, updateDoc, collection, getDocs, parseAndVerifyToken, isAuthorizedOwnerEmail, isAuthorizedOwnerUid } from './_firebase';
 import { runTransaction } from 'firebase/firestore';
 import { sendProductPurchaseSuccessEmail } from '../../src/server/emailService';
 
@@ -24,7 +24,7 @@ export const handler = async (event: any) => {
 
   try {
     const authHeader = event.headers?.authorization || event.headers?.Authorization;
-    const verifiedUser = parseAndVerifyToken(authHeader);
+    const verifiedUser = await parseAndVerifyToken(authHeader);
     if (!verifiedUser) {
       return {
         statusCode: 401,
@@ -59,7 +59,7 @@ export const handler = async (event: any) => {
       };
     }
 
-    const isOwner = (verifiedUser.email || '').trim().toLowerCase() === 'azeezmusharaf4@gmail.com';
+    const isOwner = isAuthorizedOwnerEmail(verifiedUser.email) || isAuthorizedOwnerUid(verifiedUser.uid);
     if (verifiedUser.uid !== userId && !isOwner) {
       return {
         statusCode: 403,
@@ -81,14 +81,19 @@ export const handler = async (event: any) => {
     let purchaseResult: any = null;
 
     await runTransaction(db, async (t) => {
-      // 1. Fetch user
+      // 1. Fetch user & wallet
       const userDocRef = doc(db, 'users', userId);
+      const walletDocRef = doc(db, 'wallets', userId);
       const userSnap = await t.get(userDocRef);
+      const walletSnap = await t.get(walletDocRef);
       if (!userSnap.exists()) {
         throw new Error('User profile not found.');
       }
       const userData = userSnap.data() as any;
-      const currentBalance = Number(userData.walletBalance || 0);
+      const walletData = walletSnap.exists() ? (walletSnap.data() as any) : {};
+      const uBal = Number(userData.walletBalance ?? userData.balance ?? 0);
+      const wBal = Number(walletData.walletBalance ?? walletData.balance ?? 0);
+      const currentBalance = Math.max(isNaN(uBal) ? 0 : uBal, isNaN(wBal) ? 0 : wBal);
 
       // 2. Fetch listing
       const listingDocRef = doc(db, 'listings', listingId);

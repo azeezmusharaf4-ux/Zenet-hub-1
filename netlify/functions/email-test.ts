@@ -10,7 +10,7 @@ import {
   sendWalletWithdrawalUpdateEmail,
   OFFICIAL_SENDER_GMAIL
 } from '../../src/server/emailService';
-import { getDb } from './_firebase';
+import { getDb, parseAndVerifyToken, isAuthorizedOwnerEmail, isAuthorizedOwnerUid } from './_firebase';
 
 export const handler = async (event: any) => {
   const headers = {
@@ -33,6 +33,16 @@ export const handler = async (event: any) => {
   }
 
   try {
+    const authHeader = event.headers?.authorization || event.headers?.Authorization;
+    const verifiedUser = await parseAndVerifyToken(authHeader);
+    if (!verifiedUser || (!isAuthorizedOwnerEmail(verifiedUser.email) && !isAuthorizedOwnerUid(verifiedUser.uid))) {
+      return {
+        statusCode: 403,
+        headers,
+        body: JSON.stringify({ success: false, error: 'Forbidden: Owner authentication required.' })
+      };
+    }
+
     let body: any = {};
     try {
       body = JSON.parse(event.body || '{}');

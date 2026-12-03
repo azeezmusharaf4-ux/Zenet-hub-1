@@ -18,7 +18,7 @@ export const handler = async (event: any) => {
 
   try {
     const authHeader = event.headers?.authorization || event.headers?.Authorization;
-    const verifiedUser = parseAndVerifyToken(authHeader);
+    const verifiedUser = await parseAndVerifyToken(authHeader);
 
     let payload: any = {};
     try {
@@ -28,7 +28,7 @@ export const handler = async (event: any) => {
     }
 
     const { targetUid, newRole } = payload;
-    const callerEmail = (payload.callerEmail || verifiedUser?.email || '').trim().toLowerCase();
+    const callerEmail = (verifiedUser?.email || '').trim().toLowerCase();
 
     if (!targetUid || !newRole) {
       return {
@@ -57,7 +57,7 @@ export const handler = async (event: any) => {
     const isOwnerByEmail = (email?: string) => email && OWNER_EMAILS.includes(email.toLowerCase());
     const isOwnerByUid = (uid?: string) => uid && OWNER_UIDS.includes(uid);
 
-    const isVerifiedOwner = (verifiedUser && (isOwnerByEmail(verifiedUser.email) || isOwnerByUid(verifiedUser.uid))) || isOwnerByEmail(callerEmail);
+    const isVerifiedOwner = Boolean(verifiedUser && (isOwnerByEmail(verifiedUser.email) || isOwnerByUid(verifiedUser.uid)));
     if (!isVerifiedOwner) {
       return {
         statusCode: 403,

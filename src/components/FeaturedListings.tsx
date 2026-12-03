@@ -103,7 +103,7 @@ export const FeaturedListings: React.FC<FeaturedListingsProps> = React.memo(({
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                       <div
-                        className={`absolute bottom-2.5 right-2.5 w-8 h-8 rounded-xl ${platformConfig.avatarBg} flex items-center justify-center p-1.5 shadow-md ring-2 ring-white z-20`}
+                        className="absolute bottom-2.5 right-2.5 w-8 h-8 rounded-xl flex items-center justify-center shadow-md ring-2 ring-white z-20 overflow-hidden"
                         title={platformConfig.label}
                       >
                         {platformConfig.iconSvg}
@@ -111,7 +111,7 @@ export const FeaturedListings: React.FC<FeaturedListingsProps> = React.memo(({
                     </>
                   ) : (
                     <div className="flex flex-col items-center justify-center p-4 text-center">
-                      <div className="w-14 h-14 sm:w-16 sm:h-16 drop-shadow-md mb-1 group-hover:scale-110 transition-transform">
+                      <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl overflow-hidden drop-shadow-md mb-1 group-hover:scale-110 transition-transform">
                         {platformConfig.iconSvg}
                       </div>
                     </div>
