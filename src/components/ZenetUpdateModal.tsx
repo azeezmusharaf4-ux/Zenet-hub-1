@@ -555,23 +555,23 @@ export const ZenetUpdateModal: React.FC<ZenetUpdateModalProps> = ({
                           </div>
 
                           {/* PRODUCT DETAILS (NAME, DESCRIPTION, PRICE, BUY) */}
-                          <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-4">
-                            <div className="space-y-2">
-                              <h4 className="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-snug group-hover:text-[#7C3AED] transition-colors">
+                          <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between space-y-3">
+                            <div className="space-y-1.5">
+                              <h4 className="text-sm sm:text-base font-black text-slate-900 tracking-tight leading-snug group-hover:text-[#7C3AED] transition-colors">
                                 {product.name}
                               </h4>
-                              <p className="text-xs text-slate-500 leading-relaxed line-clamp-3">
+                              <p className="text-[11px] sm:text-xs text-slate-500 leading-relaxed line-clamp-2">
                                 {product.description}
                               </p>
                             </div>
 
-                            <div className="pt-3 border-t border-slate-100 space-y-3">
+                            <div className="pt-2.5 border-t border-slate-100 space-y-2.5">
                               {/* Price Display */}
                               <div className="flex items-center justify-between">
                                 <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
                                   Price
                                 </span>
-                                <div className="text-lg sm:text-xl font-black text-slate-900 font-mono flex items-center space-x-1">
+                                <div className="text-base sm:text-lg font-black text-slate-900 font-mono flex items-center space-x-1">
                                   <span className="text-[#7C3AED]">₦</span>
                                   <span>{product.price.toLocaleString()}</span>
                                 </div>
@@ -584,26 +584,26 @@ export const ZenetUpdateModal: React.FC<ZenetUpdateModalProps> = ({
                                     const matching = purchasedOrders.find((o) => o.productId === product.id);
                                     if (matching) setUnlockedOrder(matching);
                                   }}
-                                  className="w-full py-3.5 px-4 rounded-xl bg-[#7C3AED] hover:bg-[#4338CA] text-white font-bold text-xs uppercase tracking-wider transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+                                  className="w-full py-2.5 px-3 rounded-xl bg-[#7C3AED] hover:bg-[#4338CA] text-white font-bold text-xs uppercase tracking-wider transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.99]"
                                 >
-                                  <Unlock className="w-4 h-4" />
+                                  <Unlock className="w-3.5 h-3.5" />
                                   <span>VIEW UNLOCKED PRODUCT</span>
                                 </button>
                               ) : (
                                 <button
                                   onClick={() => handleBuyProduct(product)}
                                   disabled={isPurchasingThis}
-                                  className="w-full py-3.5 px-4 rounded-xl bg-[#7C3AED] hover:bg-[#4338CA] text-white font-bold text-xs uppercase tracking-wider transition-all duration-200 shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-[0.98]"
+                                  className="w-full py-2.5 px-3 rounded-xl bg-[#7C3AED] hover:bg-[#4338CA] text-white font-bold text-xs uppercase tracking-wider transition-all duration-200 shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 active:scale-[0.98]"
                                 >
                                   {isPurchasingThis ? (
                                     <>
-                                      <Loader2 className="w-4 h-4 animate-spin" />
-                                      <span>PROCESSING PAYMENT...</span>
+                                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                      <span>PROCESSING...</span>
                                     </>
                                   ) : (
                                     <>
-                                      <ShoppingBag className="w-4 h-4" />
-                                      <span>BUY</span>
+                                      <ShoppingBag className="w-3.5 h-3.5" />
+                                      <span>BUY NOW</span>
                                     </>
                                   )}
                                 </button>

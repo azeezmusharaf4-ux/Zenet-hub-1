@@ -67,27 +67,34 @@ export const ListingCard: React.FC<ListingCardProps> = React.memo(({
     !listing.imageUrl.includes('images.unsplash')
   );
 
+  // Make all social media product cards (Instagram, TikTok, Facebook, etc.) uniform and compact
+  const isFacebookOrTikTok = true;
+
   return (
-    <div className="w-full min-w-0 max-w-full h-full group bg-white hover:bg-[#FAF9FF] border border-[#EDE9FE] hover:border-[#7C3AED] rounded-2xl p-4 sm:p-5 flex flex-col justify-between transition-all duration-200 shadow-xs hover:shadow-[0_8px_20px_-4px_rgba(124,58,237,0.12)] relative overflow-hidden gap-3.5 zenet-card-enter zenet-card-interactive">
+    <div className={`w-full min-w-0 max-w-full h-full group bg-white hover:bg-[#FAF9FF] border border-[#EDE9FE] hover:border-[#7C3AED] flex flex-col justify-between transition-all duration-200 shadow-xs hover:shadow-[0_8px_20px_-4px_rgba(124,58,237,0.12)] relative overflow-hidden zenet-card-enter zenet-card-interactive ${
+      isFacebookOrTikTok
+        ? 'rounded-xl sm:rounded-2xl p-3 sm:p-3.5 gap-2.5'
+        : 'rounded-2xl p-4 sm:p-5 gap-3.5'
+    }`}>
       
       {/* Top Header Section: Platform Icon Avatar, Title & Seller */}
-      <div className="z-10 space-y-2.5 min-w-0">
+      <div className={`z-10 min-w-0 ${isFacebookOrTikTok ? 'space-y-2' : 'space-y-2.5'}`}>
         
         {/* Top Row: Avatar Icon + Title & Seller */}
-        <div className="flex items-start gap-3 min-w-0">
+        <div className={`flex items-start ${isFacebookOrTikTok ? 'gap-2.5' : 'gap-3'} min-w-0`}>
           
           {/* Platform Avatar / Custom Product Image + Platform Logo Badge */}
           {hasCustomScreenshot ? (
-            <div className="w-12 h-12 sm:w-13 sm:h-13 rounded-2xl shrink-0 shadow-sm relative group-hover:scale-105 transition-transform border border-[#EDE9FE] bg-[#FAF9FF]">
+            <div className={`${isFacebookOrTikTok ? 'w-9 h-9 sm:w-10 sm:h-10 rounded-xl' : 'w-12 h-12 sm:w-13 sm:h-13 rounded-2xl'} shrink-0 shadow-sm relative group-hover:scale-105 transition-transform border border-[#EDE9FE] bg-[#FAF9FF]`}>
               <img 
                 src={listing.imageUrl} 
                 alt={listing.title} 
-                className="w-full h-full rounded-[15px] object-cover"
+                className={`w-full h-full ${isFacebookOrTikTok ? 'rounded-[11px]' : 'rounded-[15px]'} object-cover`}
                 loading="lazy"
                 referrerPolicy="no-referrer"
               />
               <div
-                className="absolute -bottom-1 -right-1 w-5.5 h-5.5 rounded-lg shadow-md ring-2 ring-white flex items-center justify-center overflow-hidden"
+                className={`absolute -bottom-1 -right-1 ${isFacebookOrTikTok ? 'w-4 h-4 rounded-md' : 'w-5.5 h-5.5 rounded-lg'} shadow-md ring-2 ring-white flex items-center justify-center overflow-hidden`}
                 title={`${platformConfig.label} Platform`}
               >
                 {platformConfig.iconSvg}
@@ -95,7 +102,7 @@ export const ListingCard: React.FC<ListingCardProps> = React.memo(({
             </div>
           ) : (
             <div
-              className="w-12 h-12 sm:w-13 sm:h-13 rounded-2xl shrink-0 shadow-sm flex items-center justify-center relative group-hover:scale-105 transition-transform overflow-hidden"
+              className={`${isFacebookOrTikTok ? 'w-9 h-9 sm:w-10 sm:h-10 rounded-xl' : 'w-12 h-12 sm:w-13 sm:h-13 rounded-2xl'} shrink-0 shadow-sm flex items-center justify-center relative group-hover:scale-105 transition-transform overflow-hidden`}
               title={`${platformConfig.label} Platform`}
             >
               {platformConfig.iconSvg}
@@ -106,14 +113,14 @@ export const ListingCard: React.FC<ListingCardProps> = React.memo(({
           <div className="flex-1 min-w-0">
             <h3 
               onClick={() => onSelect(listing)}
-              className="text-[#0F172A] font-black text-sm sm:text-base leading-snug hover:text-[#7C3AED] transition cursor-pointer line-clamp-1 tracking-tight"
+              className={`text-[#0F172A] font-black ${isFacebookOrTikTok ? 'text-xs sm:text-[13px] leading-tight' : 'text-sm sm:text-base leading-snug'} hover:text-[#7C3AED] transition cursor-pointer line-clamp-1 tracking-tight`}
               title={listing.title}
             >
               {listing.title}
             </h3>
 
             {/* Seller Info Row */}
-            <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+            <div className={`flex items-center ${isFacebookOrTikTok ? 'gap-1 mt-0.5' : 'gap-1.5 mt-0.5'} flex-wrap`}>
               <button
                 onClick={(e) => {
                   e.stopPropagation();
@@ -121,23 +128,23 @@ export const ListingCard: React.FC<ListingCardProps> = React.memo(({
                     onViewSellerProfile(listing.sellerId, listing.sellerName);
                   }
                 }}
-                className="inline-flex items-center gap-1 text-xs font-bold text-[#475569] hover:text-[#7C3AED] transition cursor-pointer"
+                className={`inline-flex items-center gap-1 ${isFacebookOrTikTok ? 'text-[11px]' : 'text-xs'} font-bold text-[#475569] hover:text-[#7C3AED] transition cursor-pointer`}
               >
-                <span className="truncate max-w-[110px]">{sellerHandle}</span>
+                <span className={`truncate ${isFacebookOrTikTok ? 'max-w-[95px] sm:max-w-[110px]' : 'max-w-[110px]'}`}>{sellerHandle}</span>
                 <span title="Verified Seller" className="bg-amber-100 text-amber-800 p-0.5 rounded-full border border-amber-300 shrink-0">
-                  <Check className="w-2.5 h-2.5 stroke-[3]" />
+                  <Check className={`${isFacebookOrTikTok ? 'w-2 h-2' : 'w-2.5 h-2.5'} stroke-[3]`} />
                 </span>
               </button>
 
-              <div className="flex items-center gap-0.5 text-amber-500 font-black text-[11px] shrink-0">
-                <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+              <div className={`flex items-center gap-0.5 text-amber-500 font-black ${isFacebookOrTikTok ? 'text-[10px]' : 'text-[11px]'} shrink-0`}>
+                <Star className={`${isFacebookOrTikTok ? 'w-2.5 h-2.5' : 'w-3 h-3'} fill-amber-400 text-amber-400`} />
                 <span>{listing.sellerRating || 4.9}</span>
               </div>
             </div>
           </div>
 
           {/* Save / Bookmark Button & Owner Delete Button */}
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className={`flex items-center ${isFacebookOrTikTok ? 'gap-1' : 'gap-1.5'} shrink-0`}>
             {canDelete && onDelete && (
               <button
                 type="button"
@@ -145,11 +152,11 @@ export const ListingCard: React.FC<ListingCardProps> = React.memo(({
                   e.stopPropagation();
                   onDelete(listing.id);
                 }}
-                className="w-7 h-7 rounded-full bg-red-500/10 hover:bg-red-600 text-red-500 hover:text-white border border-red-500/30 transition cursor-pointer flex items-center justify-center shadow-xs"
+                className={`${isFacebookOrTikTok ? 'w-6 h-6' : 'w-7 h-7'} rounded-full bg-red-500/10 hover:bg-red-600 text-red-500 hover:text-white border border-red-500/30 transition cursor-pointer flex items-center justify-center shadow-xs`}
                 title="Delete this log (Owner only)"
                 aria-label="Delete this log"
               >
-                <Trash2 className="w-3.5 h-3.5 text-red-500 hover:text-white" />
+                <Trash2 className={`${isFacebookOrTikTok ? 'w-3 h-3' : 'w-3.5 h-3.5'} text-red-500 hover:text-white`} />
               </button>
             )}
             <button
@@ -157,14 +164,14 @@ export const ListingCard: React.FC<ListingCardProps> = React.memo(({
                 e.stopPropagation();
                 onToggleSave(listing.id);
               }}
-              className={`p-1.5 rounded-xl border transition cursor-pointer ${
+              className={`${isFacebookOrTikTok ? 'p-1 sm:p-1.5 rounded-lg' : 'p-1.5 rounded-xl'} border transition cursor-pointer ${
                 isSaved
                   ? 'bg-[#F5F3FF] text-[#7C3AED] border-[#DDD6FE]'
                   : 'bg-[#FAF9FF] text-[#64748B] hover:text-[#7C3AED] border-[#EDE9FE]'
               }`}
               title={isSaved ? 'Remove Bookmark' : 'Bookmark Item'}
             >
-              <Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-[#7C3AED] text-[#7C3AED]' : ''}`} />
+              <Bookmark className={`${isFacebookOrTikTok ? 'w-3 h-3' : 'w-3.5 h-3.5'} ${isSaved ? 'fill-[#7C3AED] text-[#7C3AED]' : ''}`} />
             </button>
           </div>
         </div>
@@ -172,7 +179,7 @@ export const ListingCard: React.FC<ListingCardProps> = React.memo(({
         {/* Short Product Description (Max 2 lines) */}
         <p 
           onClick={() => onSelect(listing)}
-          className="text-xs text-[#475569] font-medium leading-relaxed cursor-pointer hover:text-[#0F172A] transition line-clamp-2 min-h-[36px]"
+          className={`${isFacebookOrTikTok ? 'text-[11px] sm:text-xs leading-snug min-h-[26px] sm:min-h-[28px]' : 'text-xs leading-relaxed min-h-[36px]'} text-[#475569] font-medium cursor-pointer hover:text-[#0F172A] transition line-clamp-2`}
         >
           {listing.description || 'Verified PVA account with instant 2FA transfer and original email access included.'}
         </p>
@@ -180,7 +187,7 @@ export const ListingCard: React.FC<ListingCardProps> = React.memo(({
       </div>
 
       {/* Middle/Bottom Row: Stock Status & Price */}
-      <div className="z-10 pt-2 border-t border-[#EDE9FE] space-y-2.5">
+      <div className={`z-10 ${isFacebookOrTikTok ? 'pt-1.5 space-y-1.5 sm:space-y-2' : 'pt-2 space-y-2.5'} border-t border-[#EDE9FE]`}>
         
         {/* Stock & Price Line */}
         <div className="flex items-center justify-between gap-2">
@@ -188,13 +195,13 @@ export const ListingCard: React.FC<ListingCardProps> = React.memo(({
           {/* Stock Counter */}
           <div className="flex items-center gap-1.5">
             {isSoldOut ? (
-              <span className="flex items-center gap-1.5 text-xs font-black text-rose-600">
-                <span className="w-2 h-2 rounded-full bg-rose-500" />
+              <span className={`flex items-center gap-1.5 ${isFacebookOrTikTok ? 'text-[11px]' : 'text-xs'} font-black text-rose-600`}>
+                <span className={`${isFacebookOrTikTok ? 'w-1.5 h-1.5' : 'w-2 h-2'} rounded-full bg-rose-500`} />
                 <span>0 stock</span>
               </span>
             ) : (
-              <span className="flex items-center gap-1.5 text-xs font-black text-emerald-700">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+              <span className={`flex items-center gap-1.5 ${isFacebookOrTikTok ? 'text-[11px]' : 'text-xs'} font-black text-emerald-700`}>
+                <span className={`${isFacebookOrTikTok ? 'w-1.5 h-1.5' : 'w-2 h-2'} rounded-full bg-emerald-500 shrink-0`} />
                 <span>{stockCount} in stock</span>
               </span>
             )}
@@ -202,21 +209,21 @@ export const ListingCard: React.FC<ListingCardProps> = React.memo(({
 
           {/* Price */}
           <div className="text-right">
-            <span className="text-lg sm:text-xl font-black text-[#0F172A] font-mono tracking-tight">
+            <span className={`${isFacebookOrTikTok ? 'text-base sm:text-lg' : 'text-lg sm:text-xl'} font-black text-[#0F172A] font-mono tracking-tight`}>
               ₦{Number(listing.price).toLocaleString()}
             </span>
           </div>
         </div>
 
         {/* Action Buttons: Preview & Buy Now */}
-        <div className="grid grid-cols-2 gap-2 w-full pt-1">
+        <div className={`grid grid-cols-2 ${isFacebookOrTikTok ? 'gap-1.5 pt-0.5' : 'gap-2 pt-1'} w-full`}>
           {/* Preview Button */}
           <button
             type="button"
             onClick={() => onSelect(listing)}
-            className="w-full min-h-[40px] flex items-center justify-center gap-1.5 bg-white hover:bg-[#FAF9FF] text-[#0F172A] font-black text-xs py-2.5 px-2.5 rounded-xl border border-[#EDE9FE] hover:border-[#7C3AED] transition cursor-pointer shadow-xs whitespace-nowrap zenet-btn-interactive"
+            className={`w-full ${isFacebookOrTikTok ? 'min-h-[32px] sm:min-h-[34px] py-1.5 px-2 text-[11px] sm:text-xs rounded-lg gap-1' : 'min-h-[40px] py-2.5 px-2.5 text-xs rounded-xl gap-1.5'} flex items-center justify-center bg-white hover:bg-[#FAF9FF] text-[#0F172A] font-black border border-[#EDE9FE] hover:border-[#7C3AED] transition cursor-pointer shadow-xs whitespace-nowrap zenet-btn-interactive`}
           >
-            <Eye className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
+            <Eye className={`${isFacebookOrTikTok ? 'w-3 h-3' : 'w-3.5 h-3.5'} text-[#7C3AED] shrink-0`} />
             <span>Preview</span>
           </button>
 
@@ -230,13 +237,13 @@ export const ListingCard: React.FC<ListingCardProps> = React.memo(({
                 onContact(listing);
               }
             }}
-            className={`w-full min-h-[40px] flex items-center justify-center gap-1.5 font-black text-xs py-2.5 px-2.5 rounded-xl transition cursor-pointer whitespace-nowrap zenet-btn-interactive ${
+            className={`w-full ${isFacebookOrTikTok ? 'min-h-[32px] sm:min-h-[34px] py-1.5 px-2 text-[11px] sm:text-xs rounded-lg gap-1' : 'min-h-[40px] py-2.5 px-2.5 text-xs rounded-xl gap-1.5'} flex items-center justify-center font-black transition cursor-pointer whitespace-nowrap zenet-btn-interactive ${
               isSoldOut
                 ? 'bg-[#FAF9FF] hover:bg-[#F3EEFF] text-[#64748B] border border-[#EDE9FE]'
-                : 'bg-[#7C3AED] hover:bg-[#6D28D9] text-white shadow-sm shadow-purple-600/25'
+                : 'bg-[#7C3AED] hover:bg-[#6D28D9] text-white shadow-xs'
             }`}
           >
-            <Lock className="w-3.5 h-3.5 text-white/90 shrink-0" />
+            <Lock className={`${isFacebookOrTikTok ? 'w-3 h-3' : 'w-3.5 h-3.5'} text-white/90 shrink-0`} />
             <span>{isSoldOut ? 'Sold Out' : 'Buy Now'}</span>
           </button>
         </div>

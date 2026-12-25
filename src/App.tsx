@@ -206,24 +206,24 @@ const CATEGORY_META: Record<CategoryType, { icon: string; title: string; subtitl
 };
 
 const ListingSkeleton = React.memo(() => (
-  <div className="w-full bg-white border border-[#EBE7F7] rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-3.5 shadow-xs zenet-card-enter">
-    <div className="space-y-2.5">
-      <div className="flex items-start space-x-3">
-        <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-[#F1F0FB] shrink-0 zenet-skeleton-shimmer" />
-        <div className="flex-1 space-y-2">
-          <div className="h-4 bg-[#F1F0FB] rounded-md w-3/4 zenet-skeleton-shimmer" />
-          <div className="h-3 bg-[#F8F7FD] rounded-md w-1/2 zenet-skeleton-shimmer" />
+  <div className="w-full bg-white border border-[#EBE7F7] rounded-xl sm:rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between space-y-2.5 shadow-xs zenet-card-enter">
+    <div className="space-y-2">
+      <div className="flex items-start space-x-2.5">
+        <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#F1F0FB] shrink-0 zenet-skeleton-shimmer" />
+        <div className="flex-1 space-y-1.5">
+          <div className="h-3.5 bg-[#F1F0FB] rounded-md w-3/4 zenet-skeleton-shimmer" />
+          <div className="h-2.5 bg-[#F8F7FD] rounded-md w-1/2 zenet-skeleton-shimmer" />
         </div>
       </div>
-      <div className="h-3 bg-[#F8F7FD] rounded-md w-full zenet-skeleton-shimmer" />
+      <div className="h-2.5 bg-[#F8F7FD] rounded-md w-full zenet-skeleton-shimmer" />
       <div className="flex space-x-2">
-        <div className="h-5 bg-[#F1F0FB] rounded-full w-16 zenet-skeleton-shimmer" />
-        <div className="h-5 bg-[#F1F0FB] rounded-full w-20 zenet-skeleton-shimmer" />
+        <div className="h-4 bg-[#F1F0FB] rounded-full w-14 zenet-skeleton-shimmer" />
+        <div className="h-4 bg-[#F1F0FB] rounded-full w-16 zenet-skeleton-shimmer" />
       </div>
     </div>
-    <div className="pt-3 border-t border-[#EBE7F7] flex items-center justify-between">
-      <div className="h-6 bg-[#F1F0FB] rounded-md w-20 zenet-skeleton-shimmer" />
-      <div className="h-8 bg-[#F1F0FB] rounded-xl w-24 zenet-skeleton-shimmer" />
+    <div className="pt-2 border-t border-[#EBE7F7] flex items-center justify-between">
+      <div className="h-5 bg-[#F1F0FB] rounded-md w-16 zenet-skeleton-shimmer" />
+      <div className="h-7 bg-[#F1F0FB] rounded-lg w-20 zenet-skeleton-shimmer" />
     </div>
   </div>
 ));

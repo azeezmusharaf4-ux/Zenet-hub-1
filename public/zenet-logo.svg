@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="100%" height="100%">
+  <defs>
+    <!-- Master Purple Gradient -->
+    <linearGradient id="zenetPurpleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#9333EA"/>
+      <stop offset="50%" stop-color="#7C3AED"/>
+      <stop offset="100%" stop-color="#4C1D95"/>
+    </linearGradient>
+
+    <!-- Metallic Highlight Gradient -->
+    <linearGradient id="zenetHighlight" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#D8B4FE" stop-opacity="0.2"/>
+    </linearGradient>
+
+    <!-- Deep Shadow Gradient -->
+    <linearGradient id="zenetShadow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3B0764"/>
+      <stop offset="100%" stop-color="#1E1B4B"/>
+    </linearGradient>
+
+    <!-- Glow Filter for Professional Depth -->
+    <filter id="zenetGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="16" stdDeviation="24" flood-color="#7C3AED" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <!-- Background transparent -->
+  <rect width="800" height="800" fill="transparent"/>
+
+  <!-- Main 3D Geometric Z Symbol -->
+  <g filter="url(#zenetGlow)" transform="translate(0, -20)">
+    <!-- Top Horizontal Bar -->
+    <path d="M220 220 L580 220 L530 330 L270 330 Z" fill="url(#zenetHighlight)" />
+    <path d="M220 235 L580 235 L530 345 L270 345 Z" fill="url(#zenetPurpleGrad)" />
+
+    <!-- Diagonal Z Stem (3D Ribbon Fold) -->
+    <path d="M530 330 L270 515 L320 625 L580 345 Z" fill="url(#zenetShadow)" />
+    <path d="M520 345 L280 505 L310 575 L550 365 Z" fill="url(#zenetPurpleGrad)" />
+
+    <!-- Bottom Horizontal Bar -->
+    <path d="M220 515 L580 515 L530 625 L270 625 Z" fill="url(#zenetPurpleGrad)" />
+    <path d="M220 610 L580 610 L530 625 L270 625 Z" fill="url(#zenetShadow)" opacity="0.6"/>
+
+    <!-- Dynamic Futuristic Orbital Arc -->
+    <path d="M530 220 C640 220, 680 300, 680 410 C680 520, 620 580, 520 615" fill="none" stroke="url(#zenetHighlight)" stroke-width="12" stroke-linecap="round"/>
+  </g>
+
+  <!-- Typography: ZENET HUB -->
+  <g transform="translate(400, 715)" text-anchor="middle">
+    <text font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="900" font-size="52" letter-spacing="12">
+      <tspan fill="#0F172A">ZENET</tspan> <tspan fill="#7C3AED">HUB</tspan>
+    </text>
+  </g>
+</svg>
