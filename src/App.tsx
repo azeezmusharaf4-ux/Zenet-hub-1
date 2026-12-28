@@ -2909,7 +2909,7 @@ export default function App() {
         />
 
         {/* Main Container */}
-        <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3 sm:pt-5 pb-24 sm:pb-12 overflow-x-hidden">
+        <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3 sm:pt-5 pb-32 sm:pb-12 overflow-x-hidden">
           <React.Suspense fallback={<LazyViewFallback />}>
             <div key={activeView} className="zenet-page-enter">
 

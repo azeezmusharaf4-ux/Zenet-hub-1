@@ -5028,7 +5028,7 @@ function getVirtualSMSNumbersConfig() {
       }
     }
   }
-  const baseUrl = (process.env.VSN_BASE_URL || 'https://virtualsmsnumbers.com/api/v1').trim().replace(/\/+$/, '');
+  const baseUrl = (process.env.VSN_BASE_URL || 'https://virtualsms.io/api/v1').trim().replace(/\/+$/, '');
   const eurToNgnRate = Number(process.env.EUR_TO_NGN_RATE) || 1750;
   const markup = Number(process.env.DIGITAL_PRODUCT_MARKUP) || Number(process.env.VITE_DIGITAL_PRODUCT_MARKUP) || Number(process.env.VIRTUAL_NUMBER_MARKUP) || 500;
   return { apiKey, baseUrl, hasApiKey: Boolean(apiKey), eurToNgnRate, markup };

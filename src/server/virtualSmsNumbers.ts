@@ -139,10 +139,11 @@ export const getVirtualSMSNumbersConfig = () => {
       }
     }
   }
-  const baseUrl = (process.env.VSN_BASE_URL || 'https://virtualsmsnumbers.com/api/v1').trim().replace(/\/+$/, '');
+  const baseUrl = (process.env.VSN_BASE_URL || 'https://virtualsms.io/api/v1').trim().replace(/\/+$/, '');
+  const usdToNgnRate = Number(process.env.USD_TO_NGN_RATE) || 1650;
   const eurToNgnRate = Number(process.env.EUR_TO_NGN_RATE) || cachedPricingSettings.eurToNgnRate || 1750;
   // Markups are temporarily disabled for VirtualSMSNumbers (zero markup, exact provider cost only)
-  return { apiKey, baseUrl, hasApiKey: Boolean(apiKey), eurToNgnRate, markup: 0 };
+  return { apiKey, baseUrl, hasApiKey: Boolean(apiKey), usdToNgnRate, eurToNgnRate, markup: 0 };
 };
 
 // Generic upstream client
@@ -158,10 +159,11 @@ export const queryVirtualSMSNumbers = async (
 
   const headers: Record<string, string> = {
     'Accept': 'application/json',
-    'User-Agent': 'ZENET-Hub-VirtualSMSNumbers/1.0'
+    'User-Agent': 'ZENET-Hub-VirtualSMS/1.0'
   };
 
   if (apiKey) {
+    headers['X-API-Key'] = apiKey;
     headers['Authorization'] = `Bearer ${apiKey}`;
   }
 
@@ -201,8 +203,10 @@ export const queryVirtualSMSNumbers = async (
   }
 
   if (!response.ok) {
-    const errCode = json?.error?.code || 'upstream_error';
-    const errMsg = json?.error?.message || `VirtualSMSNumbers HTTP ${response.status}: ${text.slice(0, 150)}`;
+    const errCode = json?.error?.code || (json?.error && typeof json.error === 'string' ? json.error : (response.status === 404 ? 'not_available' : 'upstream_error'));
+    const errMsg = typeof json?.error === 'string'
+      ? json.error
+      : (json?.error?.message || `VirtualSMS HTTP ${response.status}: ${text.slice(0, 150)}`);
     const error: any = new Error(errMsg);
     error.status = response.status;
     error.code = errCode;
@@ -218,34 +222,81 @@ export const getVsnCountriesList = async () => {
   if (cachedVsnCountries && Date.now() - lastVsnCountriesFetch < 10 * 60 * 1000) {
     return cachedVsnCountries;
   }
+
+  const baseCatalog: any[] = [
+    { id: 'US', code: '+1', dial_code: '+1', name: 'United States', flag: '🇺🇸', region: 'North America' },
+    { id: 'GB', code: '+44', dial_code: '+44', name: 'United Kingdom', flag: '🇬🇧', region: 'Europe' },
+    { id: 'CA', code: '+1', dial_code: '+1', name: 'Canada', flag: '🇨🇦', region: 'North America' },
+    { id: 'PL', code: '+48', dial_code: '+48', name: 'Poland', flag: '🇵🇱', region: 'Europe' },
+    { id: 'DE', code: '+49', dial_code: '+49', name: 'Germany', flag: '🇩🇪', region: 'Europe' },
+    { id: 'NL', code: '+31', dial_code: '+31', name: 'Netherlands', flag: '🇳🇱', region: 'Europe' },
+    { id: 'FR', code: '+33', dial_code: '+33', name: 'France', flag: '🇫🇷', region: 'Europe' },
+    { id: 'ES', code: '+34', dial_code: '+34', name: 'Spain', flag: '🇪🇸', region: 'Europe' },
+    { id: 'PT', code: '+351', dial_code: '+351', name: 'Portugal', flag: '🇵🇹', region: 'Europe' },
+    { id: 'IT', code: '+39', dial_code: '+39', name: 'Italy', flag: '🇮🇹', region: 'Europe' },
+    { id: 'CZ', code: '+420', dial_code: '+420', name: 'Czech Republic', flag: '🇨🇿', region: 'Europe' },
+    { id: 'IE', code: '+353', dial_code: '+353', name: 'Ireland', flag: '🇮🇪', region: 'Europe' },
+    { id: 'AT', code: '+43', dial_code: '+43', name: 'Austria', flag: '🇦🇹', region: 'Europe' },
+    { id: 'NG', code: '+234', dial_code: '+234', name: 'Nigeria', flag: '🇳🇬', region: 'Africa' },
+    { id: 'ID', code: '+62', dial_code: '+62', name: 'Indonesia', flag: '🇮🇩', region: 'Asia' },
+    { id: 'PH', code: '+63', dial_code: '+63', name: 'Philippines', flag: '🇵🇭', region: 'Asia' },
+    { id: 'IN', code: '+91', dial_code: '+91', name: 'India', flag: '🇮🇳', region: 'Asia' },
+    { id: 'BR', code: '+55', dial_code: '+55', name: 'Brazil', flag: '🇧🇷', region: 'South America' },
+    { id: 'UA', code: '+380', dial_code: '+380', name: 'Ukraine', flag: '🇺🇦', region: 'Europe' },
+    { id: 'VN', code: '+84', dial_code: '+84', name: 'Vietnam', flag: '🇻🇳', region: 'Asia' },
+    { id: 'ZA', code: '+27', dial_code: '+27', name: 'South Africa', flag: '🇿🇦', region: 'Africa' },
+    { id: 'GH', code: '+233', dial_code: '+233', name: 'Ghana', flag: '🇬🇭', region: 'Africa' },
+    { id: 'KE', code: '+254', dial_code: '+254', name: 'Kenya', flag: '🇰🇪', region: 'Africa' },
+    { id: 'AU', code: '+61', dial_code: '+61', name: 'Australia', flag: '🇦🇺', region: 'Oceania' }
+  ];
+
   try {
     const res = await queryVirtualSMSNumbers('/countries');
-    if (res && Array.isArray(res.data)) {
-      cachedVsnCountries = res.data;
+    const rawCountries = Array.isArray(res?.countries)
+      ? res.countries
+      : (Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []));
+
+    if (rawCountries.length > 0) {
+      const providerMap = new Map<string, any>();
+      for (const c of rawCountries) {
+        if (c.id) {
+          providerMap.set(String(c.id).toUpperCase(), c);
+        }
+      }
+
+      const merged = baseCatalog.map(item => {
+        const p = providerMap.get(item.id);
+        return {
+          ...item,
+          availability: p ? (p.availability || 'in_stock') : 'active',
+          providerInStock: Boolean(p)
+        };
+      });
+
+      for (const [id, p] of providerMap.entries()) {
+        if (!baseCatalog.some(b => b.id === id)) {
+          merged.push({
+            id,
+            code: p.code || '',
+            dial_code: p.code || '',
+            name: p.name || id,
+            flag: '🌐',
+            region: 'Global',
+            availability: p.availability || 'in_stock',
+            providerInStock: true
+          });
+        }
+      }
+
+      cachedVsnCountries = merged;
       lastVsnCountriesFetch = Date.now();
       return cachedVsnCountries;
     }
   } catch (err: any) {
-    console.warn('[VirtualSMSNumbers] Countries fetch notice:', err.message);
+    console.warn('[VirtualSMS] Countries fetch notice:', err.message);
   }
-  return cachedVsnCountries || [
-    { id: 12, code: 'US', name: 'United States', dial_code: '+1', region: 'North America', flag: '🇺🇸' },
-    { id: 16, code: 'GB', name: 'United Kingdom', dial_code: '+44', region: 'Europe', flag: '🇬🇧' },
-    { id: 36, code: 'CA', name: 'Canada', dial_code: '+1', region: 'North America', flag: '🇨🇦' },
-    { id: 259, code: 'AU', name: 'Australia', dial_code: '+61', region: 'Oceania', flag: '🇦🇺' },
-    { id: 19, code: 'NG', name: 'Nigeria', dial_code: '+234', region: 'Africa', flag: '🇳🇬' },
-    { id: 117, code: 'PT', name: 'Portugal', dial_code: '+351', region: 'Europe', flag: '🇵🇹' },
-    { id: 77, code: 'FR', name: 'France', dial_code: '+33', region: 'Europe', flag: '🇫🇷' },
-    { id: 43, code: 'DE', name: 'Germany', dial_code: '+49', region: 'Europe', flag: '🇩🇪' },
-    { id: 48, code: 'NL', name: 'Netherlands', dial_code: '+31', region: 'Europe', flag: '🇳🇱' },
-    { id: 73, code: 'BR', name: 'Brazil', dial_code: '+55', region: 'South America', flag: '🇧🇷' },
-    { id: 22, code: 'IN', name: 'India', dial_code: '+91', region: 'Asia', flag: '🇮🇳' },
-    { id: 6, code: 'ID', name: 'Indonesia', dial_code: '+62', region: 'Asia', flag: '🇮🇩' },
-    { id: 4, code: 'PH', name: 'Philippines', dial_code: '+63', region: 'Asia', flag: '🇵🇭' },
-    { id: 31, code: 'ZA', name: 'South Africa', dial_code: '+27', region: 'Africa', flag: '🇿🇦' },
-    { id: 38, code: 'GH', name: 'Ghana', dial_code: '+233', region: 'Africa', flag: '🇬🇭' },
-    { id: 8, code: 'KE', name: 'Kenya', dial_code: '+254', region: 'Africa', flag: '🇰🇪' }
-  ];
+
+  return cachedVsnCountries || baseCatalog;
 };
 
 // Cached services fetcher
@@ -255,29 +306,45 @@ export const getVsnServicesList = async () => {
   }
   try {
     const res = await queryVirtualSMSNumbers('/services');
-    if (res && Array.isArray(res.data)) {
-      cachedVsnServices = res.data;
+    const items = Array.isArray(res?.services)
+      ? res.services
+      : (Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []));
+
+    if (items.length > 0) {
+      const mapped = items.map((s: any) => ({
+        id: s.id,
+        code: s.id,
+        slug: s.id,
+        name: s.name,
+        category: s.category || 'social',
+        price: s.price,
+        icon_url: s.icon_url,
+        available: s.available !== false
+      }));
+      cachedVsnServices = mapped;
       lastVsnServicesFetch = Date.now();
       return cachedVsnServices;
     }
   } catch (err: any) {
-    console.warn('[VirtualSMSNumbers] Services fetch notice:', err.message);
+    console.warn('[VirtualSMS] Services fetch notice:', err.message);
   }
   return cachedVsnServices || [
-    { id: 1, slug: 'telegram', code: 'tg', name: 'Telegram', category: 'messaging' },
-    { id: 2, slug: 'whatsapp', code: 'wa', name: 'WhatsApp & WA Business', category: 'messaging' },
-    { id: 3, slug: 'google', code: 'go', name: 'Google / Gmail / YouTube', category: 'social' },
-    { id: 4, slug: 'openai', code: 'oi', name: 'OpenAI / ChatGPT', category: 'ai' },
-    { id: 5, slug: 'instagram', code: 'ig', name: 'Instagram & Threads', category: 'social' },
-    { id: 6, slug: 'facebook', code: 'fb', name: 'Facebook & Messenger', category: 'social' },
-    { id: 7, slug: 'twitter', code: 'tw', name: 'Twitter / X', category: 'social' },
-    { id: 8, slug: 'tiktok', code: 'tk', name: 'TikTok', category: 'social' },
-    { id: 9, slug: 'netflix', code: 'nf', name: 'Netflix', category: 'entertainment' },
-    { id: 10, slug: 'apple', code: 'wx', name: 'Apple / iCloud', category: 'tech' },
-    { id: 11, slug: 'discord', code: 'ds', name: 'Discord', category: 'gaming' },
-    { id: 12, slug: 'snapchat', code: 'fu', name: 'Snapchat', category: 'social' },
-    { id: 13, slug: 'paypal', code: 'ts', name: 'PayPal Verification', category: 'finance' },
-    { id: 14, slug: 'binance', code: 'wb', name: 'Binance / Crypto', category: 'finance' }
+    { id: 'tg', code: 'tg', slug: 'tg', name: 'Telegram', category: 'social', price: 0.34, available: true },
+    { id: 'wa', code: 'wa', slug: 'wa', name: 'WhatsApp & WA Business', category: 'social', price: 0.38, available: true },
+    { id: 'go', code: 'go', slug: 'go', name: 'Google / Gmail / YouTube', category: 'other', price: 0.09, available: true },
+    { id: 'dr', code: 'dr', slug: 'dr', name: 'OpenAI / ChatGPT', category: 'other', price: 0.11, available: true },
+    { id: 'ig', code: 'ig', slug: 'ig', name: 'Instagram & Threads', category: 'social', price: 0.09, available: true },
+    { id: 'fb', code: 'fb', slug: 'fb', name: 'Facebook & Messenger', category: 'social', price: 0.11, available: true },
+    { id: 'tw', code: 'tw', slug: 'tw', name: 'Twitter / X', category: 'social', price: 0.05, available: true },
+    { id: 'lf', code: 'lf', slug: 'lf', name: 'TikTok / Douyin', category: 'other', price: 0.05, available: true },
+    { id: 'am', code: 'am', slug: 'am', name: 'Amazon', category: 'tech', price: 0.09, available: true },
+    { id: 'ub', code: 'ub', slug: 'ub', name: 'Uber', category: 'rideshare', price: 0.10, available: true },
+    { id: 'nf', code: 'nf', slug: 'nf', name: 'Netflix', category: 'streaming', price: 0.34, available: true },
+    { id: 'wx', code: 'wx', slug: 'wx', name: 'Apple / iCloud', category: 'tech', price: 0.05, available: true },
+    { id: 'ds', code: 'ds', slug: 'ds', name: 'Discord', category: 'gaming', price: 0.05, available: true },
+    { id: 'fu', code: 'fu', slug: 'fu', name: 'Snapchat', category: 'other', price: 0.05, available: true },
+    { id: 'ts', code: 'ts', slug: 'ts', name: 'PayPal Verification', category: 'other', price: 0.27, available: true },
+    { id: 'wb', code: 'wb', slug: 'wb', name: 'WeChat / Crypto', category: 'other', price: 0.16, available: true }
   ];
 };
 
@@ -344,7 +411,7 @@ export const resolveToVsnCountryCode = (countryInput: string, countriesList: any
     '+39': 'IT',
     '+34': 'ES',
     '+52': 'MX',
-    // VirtualSMSNumbers numeric country IDs
+    // Numeric country IDs
     '36': 'CA',
     '12': 'US',
     '16': 'GB',
@@ -377,8 +444,8 @@ export const resolveToVsnCountryCode = (countryInput: string, countriesList: any
     return commonCountryMap[clean];
   }
   for (const c of countriesList) {
-    if (String(c.id) === countryInput || c.code?.toUpperCase() === clean || c.name?.toLowerCase() === lower || c.dial_code === countryInput) {
-      return (c.code || c.id || 'US').toUpperCase();
+    if (String(c.id).toUpperCase() === clean || c.code?.toUpperCase() === clean || c.name?.toLowerCase() === lower || c.dial_code === countryInput) {
+      return (c.id || c.code || 'US').toUpperCase();
     }
   }
   if (clean.startsWith('+')) {
@@ -393,41 +460,70 @@ export const resolveToVsnCountryCode = (countryInput: string, countriesList: any
   return clean.replace(/[^A-Z]/g, '').slice(0, 2) || 'US';
 };
 
-// Resolver from user input (short code or service name) to canonical VirtualSMSNumbers service slug
+// Resolver from user input (slug, code, or name) to canonical VirtualSMS service ID
 export const resolveToVsnServiceSlug = (serviceInput: string, servicesList: any[] = []): string => {
-  if (!serviceInput) return 'telegram';
+  if (!serviceInput) return 'tg';
   const clean = serviceInput.trim().toLowerCase();
   for (const s of servicesList) {
-    if (s.slug?.toLowerCase() === clean || s.code?.toLowerCase() === clean || s.name?.toLowerCase() === clean) {
-      return s.slug || clean;
+    if (s.id?.toLowerCase() === clean || s.code?.toLowerCase() === clean || s.slug?.toLowerCase() === clean || s.name?.toLowerCase() === clean) {
+      return s.id || s.code || clean;
     }
   }
   const commonMap: Record<string, string> = {
-    tg: 'telegram',
-    wa: 'whatsapp',
-    go: 'google',
-    oi: 'openai',
-    ig: 'instagram',
-    fb: 'facebook',
-    tw: 'twitter',
-    tk: 'tiktok',
-    tt: 'tiktok',
-    nf: 'netflix',
-    wx: 'apple',
-    ap: 'apple',
-    ds: 'discord',
-    fu: 'snapchat',
-    sc: 'snapchat',
-    ts: 'paypal',
-    pp: 'paypal',
-    wb: 'binance',
-    bn: 'binance',
-    am: 'amazon',
-    st: 'steam',
-    ub: 'uber',
-    ti: 'tinder',
-    vi: 'viber',
-    mb: 'yahoo'
+    telegram: 'tg',
+    tg: 'tg',
+    whatsapp: 'wa',
+    wa: 'wa',
+    google: 'go',
+    gmail: 'go',
+    youtube: 'go',
+    go: 'go',
+    openai: 'dr',
+    chatgpt: 'dr',
+    dr: 'dr',
+    oi: 'dr',
+    tiktok: 'lf',
+    douyin: 'lf',
+    lf: 'lf',
+    tk: 'lf',
+    tt: 'lf',
+    instagram: 'ig',
+    threads: 'ig',
+    ig: 'ig',
+    facebook: 'fb',
+    messenger: 'fb',
+    fb: 'fb',
+    twitter: 'tw',
+    x: 'tw',
+    tw: 'tw',
+    netflix: 'nf',
+    nf: 'nf',
+    apple: 'wx',
+    icloud: 'wx',
+    wx: 'wx',
+    ap: 'wx',
+    discord: 'ds',
+    ds: 'ds',
+    snapchat: 'fu',
+    fu: 'fu',
+    sc: 'fu',
+    paypal: 'ts',
+    ts: 'ts',
+    pp: 'ts',
+    wechat: 'wb',
+    wb: 'wb',
+    binance: 'wb',
+    bn: 'wb',
+    amazon: 'am',
+    am: 'am',
+    uber: 'ub',
+    ub: 'ub',
+    tinder: 'oi',
+    ti: 'oi',
+    viber: 'vi',
+    vi: 'vi',
+    yahoo: 'mb',
+    mb: 'mb'
   };
   return commonMap[clean] || clean;
 };
@@ -884,8 +980,9 @@ export const handleVirtualSMSNumbersGateway = async (
         }
 
         const mapped = filtered.map((c: any) => ({
-          id: c.code,
-          code: c.dial_code || '+1',
+          id: (c.id || c.code || 'US').toUpperCase(),
+          code: c.dial_code || c.code || '+1',
+          dial_code: c.dial_code || c.code || '+1',
           name: c.name,
           flag: c.flag || '🌐',
           region: c.region || 'Global'
@@ -934,64 +1031,93 @@ export const handleVirtualSMSNumbersGateway = async (
         const isCheapestQuery = !rawCountry || rawCountry.toLowerCase() === 'cheapest' || rawCountry.toLowerCase() === 'cheapest_available' || rawCountry.toLowerCase() === 'any';
         const countryIso = isCheapestQuery ? '' : resolveToVsnCountryCode(rawCountry, vsnCountries);
 
-        let resolvedCountry = countryIso || 'US';
+        let resolvedCountry = countryIso || 'GB';
         const initialMatched = vsnCountries.find((c: any) => c.code?.toUpperCase() === resolvedCountry || String(c.id) === resolvedCountry);
-        let resolvedCountryName = initialMatched?.name || (resolvedCountry === 'CA' ? 'Canada' : 'United States');
-        let resolvedFlag = initialMatched?.flag || (resolvedCountry === 'CA' ? '🇨🇦' : '🇺🇸');
-        let resolvedDialCode = initialMatched?.dial_code || '+1';
+        let resolvedCountryName = initialMatched?.name || (resolvedCountry === 'GB' ? 'United Kingdom' : (resolvedCountry === 'US' ? 'United States' : resolvedCountry));
+        let resolvedFlag = initialMatched?.flag || '🌐';
+        let resolvedDialCode = initialMatched?.dial_code || '+44';
 
         let providerCostNgn = 0;
-        let providerCostEur = 0;
+        let providerCostUsd = 0;
         let stock = 0;
-        let successRate = 0.90;
+        let successRate = 0.95;
         let isAvailable = false;
+        let providerErrorMessage = '';
 
-        try {
-          const priceQueryParams: Record<string, any> = {
-            service: cleanService,
-            per_page: 5
-          };
-          if (!isCheapestQuery && countryIso) {
-            priceQueryParams.country = countryIso;
+        const usdToNgnRate = Number(process.env.USD_TO_NGN_RATE) || 1650;
+
+        if (isCheapestQuery) {
+          const candidateCountries = ['GB', 'CA', 'ID', 'PH', 'IN', 'PL', 'DE', 'NL', 'US', 'FR', 'BR'];
+          let lowestPriceUsd = Infinity;
+          let bestCountryData: any = null;
+
+          const lookups = candidateCountries.map(async (cCode) => {
+            try {
+              const pRes = await queryVirtualSMSNumbers('/price', {
+                service: cleanService,
+                country: cCode,
+                include_voip: true
+              });
+              if (pRes?.success && pRes.price > 0) {
+                return pRes;
+              }
+            } catch {}
+            return null;
+          });
+
+          const settled = await Promise.all(lookups);
+          for (const item of settled) {
+            if (item && Number(item.price) < lowestPriceUsd) {
+              lowestPriceUsd = Number(item.price);
+              bestCountryData = item;
+            }
           }
 
-          const priceRes = await queryVirtualSMSNumbers('/prices', priceQueryParams);
-
-          const itemsList = Array.isArray(priceRes?.data)
-            ? priceRes.data
-            : Array.isArray(priceRes?.prices)
-            ? priceRes.prices
-            : Array.isArray(priceRes)
-            ? priceRes
-            : [];
-
-          if (itemsList.length > 0) {
-            const item = itemsList[0];
-            const priceCents = Number(item.price_cents) !== undefined && item.price_cents !== null && !isNaN(Number(item.price_cents))
-              ? Number(item.price_cents)
-              : Math.round((Number(item.price) || 0) * 100);
-            providerCostEur = priceCents / 100;
-            const currentEurRate = Number(cachedPricingSettings.eurToNgnRate) || Number(process.env.EUR_TO_NGN_RATE) || eurToNgnRate;
-            providerCostNgn = Math.round(providerCostEur * currentEurRate);
-            stock = Number(item.available ?? item.stock ?? item.count ?? 0);
-            if (isNaN(stock) || stock < 0) stock = 0;
-            successRate = Number(item.success_rate ?? item.rate) || 0.90;
-            isAvailable = stock > 0;
-
-            const cCode = (item.country || item.country_code || item.code || countryIso || 'US').toString().toUpperCase();
-            resolvedCountry = cCode;
-            const matched = vsnCountries.find((c: any) => c.code?.toUpperCase() === cCode || String(c.id) === cCode);
-            resolvedCountryName = matched?.name || item.country_name || resolvedCountryName;
+          if (bestCountryData && lowestPriceUsd < Infinity) {
+            providerCostUsd = lowestPriceUsd;
+            providerCostNgn = Math.round(providerCostUsd * usdToNgnRate);
+            stock = 50;
+            isAvailable = true;
+            resolvedCountry = (bestCountryData.country || 'GB').toUpperCase();
+            const matched = vsnCountries.find((c: any) => c.code?.toUpperCase() === resolvedCountry || String(c.id) === resolvedCountry);
+            resolvedCountryName = matched?.name || bestCountryData.country_name || resolvedCountry;
             resolvedFlag = matched?.flag || resolvedFlag;
             resolvedDialCode = matched?.dial_code || resolvedDialCode;
           } else {
             stock = 0;
             isAvailable = false;
+            providerErrorMessage = `Service ${cleanService} is currently not available in candidate countries.`;
           }
-        } catch (err: any) {
-          console.warn(`[VirtualSMSNumbers Price Notice] (${countryIso || 'cheapest'}/${cleanService}):`, err.message);
-          stock = 0;
-          isAvailable = false;
+        } else {
+          try {
+            const priceRes = await queryVirtualSMSNumbers('/price', {
+              service: cleanService,
+              country: countryIso,
+              include_voip: true
+            });
+
+            if (priceRes?.success && priceRes.price > 0) {
+              providerCostUsd = Number(priceRes.price);
+              providerCostNgn = Math.round(providerCostUsd * usdToNgnRate);
+              stock = 50;
+              isAvailable = true;
+              resolvedCountry = (priceRes.country || countryIso).toUpperCase();
+              const matched = vsnCountries.find((c: any) => c.code?.toUpperCase() === resolvedCountry || String(c.id) === resolvedCountry);
+              resolvedCountryName = matched?.name || priceRes.country_name || resolvedCountryName;
+              resolvedFlag = matched?.flag || resolvedFlag;
+              resolvedDialCode = matched?.dial_code || resolvedDialCode;
+            } else {
+              stock = 0;
+              isAvailable = false;
+              const sName = vsnServices.find((s: any) => s.id === cleanService || s.code === cleanService || s.slug === cleanService)?.name || cleanService;
+              providerErrorMessage = `No numbers currently in stock for ${sName} in ${resolvedCountryName}. Try selecting Cheapest available or another country (e.g. United Kingdom, Canada, Poland).`;
+            }
+          } catch (err: any) {
+            stock = 0;
+            isAvailable = false;
+            const sName = vsnServices.find((s: any) => s.id === cleanService || s.code === cleanService || s.slug === cleanService)?.name || cleanService;
+            providerErrorMessage = `No numbers currently in stock for ${sName} in ${resolvedCountryName}. Try selecting Cheapest available or another country (e.g. United Kingdom, Canada, Poland).`;
+          }
         }
 
         const isOwner = await isOwnerRequest();
@@ -1003,7 +1129,7 @@ export const handleVirtualSMSNumbersGateway = async (
           : providerCostNgn;
         const profitNgn = Math.max(0, effectiveSellingPrice - providerCostNgn);
 
-        const options = (isAvailable || effectiveSellingPrice > 0)
+        const options = (isAvailable || (hasCustomPrice && effectiveSellingPrice > 0))
           ? generateVsnPriceOptions(effectiveSellingPrice, cachedPricingSettings, isOwner).map(opt => ({
               ...opt,
               customerPrice: effectiveSellingPrice,
@@ -1029,7 +1155,8 @@ export const handleVirtualSMSNumbersGateway = async (
           price: effectiveSellingPrice,
           effectiveSellingPrice,
           providerCost: providerCostNgn,
-          providerCostEur,
+          providerCostEur: providerCostUsd,
+          providerCostUsd,
           availableStock: stock,
           successRate,
           currency: 'NGN',
@@ -1037,7 +1164,8 @@ export const handleVirtualSMSNumbersGateway = async (
           profit: profitNgn,
           hasCustomPrice,
           customPrice: hasCustomPrice ? effectiveSellingPrice : null,
-          minSellingPrice: providerCostNgn
+          minSellingPrice: providerCostNgn,
+          error: isAvailable ? null : providerErrorMessage
         });
       }
 
@@ -1090,16 +1218,19 @@ export const handleVirtualSMSNumbersGateway = async (
         }
 
         try {
-          const balanceRes = await queryVirtualSMSNumbers('/balance');
+          const balanceRes = await queryVirtualSMSNumbers('/customer/balance').catch(async () => {
+            return await queryVirtualSMSNumbers('/balance');
+          });
           const accountRes = await queryVirtualSMSNumbers('/me').catch(() => null);
           return res.json({
             success: true,
             provider: 'VirtualSMSNumbers',
             hasApiKey: true,
-            balanceEur: balanceRes.balance || (balanceRes.balance_cents / 100),
+            balanceEur: balanceRes.balance || (balanceRes.balance_cents ? balanceRes.balance_cents / 100 : 0),
+            balanceUsd: balanceRes.balance || (balanceRes.balance_cents ? balanceRes.balance_cents / 100 : 0),
             balanceCents: balanceRes.balance_cents,
-            canPurchase: Boolean(balanceRes.can_purchase),
-            requiresTopUp: !balanceRes.can_purchase,
+            canPurchase: balanceRes.can_purchase !== false,
+            requiresTopUp: Boolean(balanceRes.requires_top_up),
             accountEmail: accountRes?.email || 'zenethubofficial@gmail.com'
           });
         } catch (err: any) {
@@ -1184,9 +1315,13 @@ export const handleVirtualSMSNumbersGateway = async (
 
           try {
             const waitSeconds = Math.min(Math.max(Number(req.query.wait) || 0, 0), 20);
-            const upstreamStatus = await queryVirtualSMSNumbers(`/activations/${orderData.providerOrderId}`, {
+            const upstreamStatus = await queryVirtualSMSNumbers(`/customer/order/${orderData.providerOrderId}`, {
               wait: waitSeconds
-            }, 'GET', (waitSeconds + 5) * 1000);
+            }, 'GET', (waitSeconds + 5) * 1000).catch(async () => {
+              return await queryVirtualSMSNumbers(`/activations/${orderData.providerOrderId}`, {
+                wait: waitSeconds
+              }, 'GET', (waitSeconds + 5) * 1000);
+            });
 
             if (upstreamStatus) {
               const dataObj = upstreamStatus.data || upstreamStatus;
@@ -1200,7 +1335,7 @@ export const handleVirtualSMSNumbersGateway = async (
 
               if (!extractedCode && messagesList.length > 0) {
                 extractedCode = messagesList[0].code || null;
-                extractedText = messagesList[0].text || messagesList[0].message || '';
+                extractedText = messagesList[0].content || messagesList[0].text || messagesList[0].message || '';
               }
 
               if (!extractedCode && extractedText) {
@@ -1210,7 +1345,7 @@ export const handleVirtualSMSNumbersGateway = async (
                 }
               }
 
-              const isReceived = uStatus === 'code_received' || uStatus === 'received' || uStatus === 'success' || uStatus === 'completed' || uStatus === '2' || Boolean(extractedCode);
+              const isReceived = uStatus === 'completed' || Boolean(upstreamStatus.sms_received) || uStatus === 'code_received' || uStatus === 'received' || uStatus === 'success' || uStatus === '2' || Boolean(extractedCode);
 
               // Code received = successful order = cancellation and refund permanently disabled!
               if (isReceived && extractedCode) {
@@ -1262,7 +1397,9 @@ export const handleVirtualSMSNumbersGateway = async (
               if (isPast20Min) {
                 let providerCancelConfirmed = false;
                 try {
-                  const cancelRes = await queryVirtualSMSNumbers(`/activations/${orderData.providerOrderId}/cancel`, {}, 'POST');
+                  const cancelRes = await queryVirtualSMSNumbers(`/customer/cancel/${orderData.providerOrderId}`, {}, 'POST').catch(async () => {
+                    return await queryVirtualSMSNumbers(`/activations/${orderData.providerOrderId}/cancel`, {}, 'POST');
+                  });
                   if (cancelRes && (cancelRes.success !== false && !cancelRes.error)) {
                     providerCancelConfirmed = true;
                   }
@@ -1533,25 +1670,20 @@ export const handleVirtualSMSNumbersGateway = async (
 
         // Fetch live provider cost to enforce the minimum price restriction
         let providerCostNgn = 0;
-        let providerCostEur = 0;
+        let providerCostUsd = 0;
         try {
-          const priceRes = await queryVirtualSMSNumbers('/prices', {
+          const priceRes = await queryVirtualSMSNumbers('/price', {
             service: cleanService,
             country: countryIso,
-            per_page: 5
+            include_voip: true
           });
-          const itemsList = Array.isArray(priceRes?.data) ? priceRes.data : (Array.isArray(priceRes?.prices) ? priceRes.prices : []);
-          if (itemsList.length > 0) {
-            const item = itemsList[0];
-            const priceCents = Number(item.price_cents) !== undefined && item.price_cents !== null && !isNaN(Number(item.price_cents))
-              ? Number(item.price_cents)
-              : Math.round((Number(item.price) || 0) * 100);
-            providerCostEur = priceCents / 100;
-            const currentEurRate = Number(cachedPricingSettings.eurToNgnRate) || Number(process.env.EUR_TO_NGN_RATE) || eurToNgnRate;
-            providerCostNgn = Math.round(providerCostEur * currentEurRate);
+          if (priceRes?.success && priceRes.price > 0) {
+            providerCostUsd = Number(priceRes.price);
+            const usdToNgnRate = Number(process.env.USD_TO_NGN_RATE) || 1650;
+            providerCostNgn = Math.round(providerCostUsd * usdToNgnRate);
           }
         } catch (e: any) {
-          console.warn('[VirtualSMSNumbers] Price check for set-custom-price notice:', e.message);
+          console.warn('[VirtualSMS] Price check for set-custom-price notice:', e.message);
         }
 
         const numSellingPrice = Math.round(Number(sellingPrice) || 0);
@@ -1577,7 +1709,8 @@ export const handleVirtualSMSNumbersGateway = async (
           countryName,
           countryCode: countryIso,
           providerCostNgn,
-          providerCostEur,
+          providerCostUsd,
+          providerCostEur: providerCostUsd,
           sellingPrice: numSellingPrice,
           profitNgn,
           marginPercent,
@@ -1729,38 +1862,28 @@ export const handleVirtualSMSNumbersGateway = async (
           const isCheapestQuery = !country || country.toLowerCase() === 'cheapest' || country.toLowerCase() === 'any';
           let countryIso = isCheapestQuery ? '' : resolveToVsnCountryCode(country, vsnCountries);
 
-          // 2. Resolve price in EUR from upstream provider API
-          let providerEurCost = 0.50; // default baseline EUR
+          // 2. Resolve price in USD from upstream provider API
+          let providerUsdCost = 0.50; // default baseline USD
           try {
-            if (hasApiKey) {
-              const priceRes = await queryVirtualSMSNumbers('/prices', {
-                country: countryIso || undefined,
-                service: cleanService
-              });
-              const pData = priceRes?.data || priceRes;
-              if (pData) {
-                if (Array.isArray(pData) && pData.length > 0) {
-                  // Find matching or cheapest
-                  const match = countryIso ? pData.find((p: any) => p.country === countryIso) : pData[0];
-                  if (match) {
-                    providerEurCost = Number(match.price || match.cost || 0.50);
-                    if (!countryIso && match.country) countryIso = match.country;
-                  }
-                } else if (pData.price || pData.cost) {
-                  providerEurCost = Number(pData.price || pData.cost || 0.50);
-                }
-              }
+            const priceRes = await queryVirtualSMSNumbers('/price', {
+              country: countryIso || undefined,
+              service: cleanService,
+              include_voip: true
+            });
+            if (priceRes?.success && priceRes.price > 0) {
+              providerUsdCost = Number(priceRes.price);
+              if (!countryIso && priceRes.country) countryIso = priceRes.country;
             }
           } catch (pErr: any) {
-            console.warn('[VirtualSMSNumbers Buy] Price lookup note:', pErr.message);
+            console.warn('[VirtualSMS Buy] Price lookup note:', pErr.message);
           }
 
-          if (!countryIso) countryIso = 'US'; // default canonical fallback country
+          if (!countryIso) countryIso = 'GB'; // default canonical fallback country
 
           // Check if owner configured custom selling price for this service and country; never accept client-supplied price
           const { hasCustomPrice, customPrice: ownerCustomPrice } = getCustomPriceForServiceCountry(cleanService, countryIso, cachedPricingSettings.customPrices);
-          const activeEurRate = Number(cachedPricingSettings.eurToNgnRate) || Number(process.env.EUR_TO_NGN_RATE) || eurToNgnRate;
-          let customerPrice = Math.max(1, Math.round(providerEurCost * activeEurRate));
+          const usdToNgnRate = Number(process.env.USD_TO_NGN_RATE) || 1650;
+          let customerPrice = Math.max(1, Math.round(providerUsdCost * usdToNgnRate));
           if (hasCustomPrice && ownerCustomPrice !== null && ownerCustomPrice > 0) {
             customerPrice = ownerCustomPrice;
           }
@@ -1791,45 +1914,50 @@ export const handleVirtualSMSNumbersGateway = async (
             });
           }
 
-          // 5. CALL PROVIDER ACTIVATION API (POST /activations)
+          // 5. CALL PROVIDER ACTIVATION API (POST /customer/purchase with fallback to /activations)
           // Note: If provider account is unfunded or fails, catch and handle error cleanly.
           // The customer wallet is NOT charged for failed creations!
           let activationResult: any = null;
           try {
-            activationResult = await queryVirtualSMSNumbers('/activations', {
+            activationResult = await queryVirtualSMSNumbers('/customer/purchase', {
               country: countryIso,
-              service: cleanService
-            }, 'POST');
+              service: cleanService,
+              include_voip: true
+            }, 'POST').catch(async () => {
+              return await queryVirtualSMSNumbers('/activations', {
+                country: countryIso,
+                service: cleanService
+              }, 'POST');
+            });
           } catch (supplierError: any) {
-            console.warn('[VirtualSMSNumbers Buy] Provider activation declined:', supplierError.message);
-            // User is NOT debited! Return provider error directly
+            console.warn('[VirtualSMS Buy] Provider activation declined:', supplierError.message);
             const errCode = supplierError.code || supplierError.data?.error?.code || 'PROVIDER_DECLINED';
             const errMsg = supplierError.message || supplierError.data?.error?.message || 'Provider reported insufficient provider balance or allocation error.';
-            const isTopUpReq = String(errCode).toLowerCase().includes('top_up') || String(errMsg).toLowerCase().includes('top-up') || String(errMsg).toLowerCase().includes('€20');
+            const isTopUpReq = String(errCode).toLowerCase().includes('top_up') || String(errMsg).toLowerCase().includes('balance') || supplierError.status === 402;
             return res.status(422).json({
               success: false,
               code: errCode,
               error: isTopUpReq
-                ? 'Virtual SMS / Service Numbers is coming soon. The service is currently undergoing provider setup and will be enabled shortly. Your wallet balance was not charged.'
-                : `Service notice: ${errMsg}. Your wallet balance was not charged.`
+                ? 'Virtual SMS / Service Numbers requires provider account balance top-up. Your wallet balance was not charged.'
+                : `Provider notice: ${errMsg}. Your wallet balance was not charged.`
             });
           }
 
-          if (!activationResult || activationResult.error || (!activationResult.id && !activationResult.phone_number && !activationResult.phone)) {
+          if (!activationResult || activationResult.error || (!activationResult.order_id && !activationResult.id && !activationResult.phone_number && !activationResult.phone)) {
             const errCode = activationResult?.error?.code || 'PROVIDER_DECLINED';
-            const errMsg = activationResult?.error?.message || activationResult?.message || 'Provider reported no available numbers or insufficient balance.';
-            const isTopUpReq = String(errCode).toLowerCase().includes('top_up') || String(errMsg).toLowerCase().includes('top-up') || String(errMsg).toLowerCase().includes('€20');
+            const errMsg = activationResult?.error?.message || activationResult?.message || activationResult?.error || 'Provider reported no available numbers.';
+            const isTopUpReq = String(errCode).toLowerCase().includes('top_up') || String(errMsg).toLowerCase().includes('balance');
             return res.status(422).json({
               success: false,
               code: errCode,
               error: isTopUpReq
-                ? 'Virtual SMS / Service Numbers is coming soon. The service is currently undergoing provider setup and will be enabled shortly. Your wallet balance was not charged.'
-                : `Service notice: ${errMsg}. Your wallet balance was not charged.`
+                ? 'Virtual SMS / Service Numbers requires provider account balance top-up. Your wallet balance was not charged.'
+                : `Provider notice: ${errMsg}. Your wallet balance was not charged.`
             });
           }
 
           // 6. PROVIDER CONFIRMED ALLOCATION -> ATOMICALLY DEBIT USER WALLET & SAVE ORDER
-          const providerActivationId = String(activationResult.id || activationResult.activation_id || activationResult.order_id);
+          const providerActivationId = String(activationResult.order_id || activationResult.id || activationResult.activation_id || '');
           const rawPhone = String(activationResult.phone_number || activationResult.phoneNumber || activationResult.phone || '');
           const cleanPhone = rawPhone.replace(/[^\d]/g, '');
           const nowMs = Date.now();
@@ -1897,7 +2025,7 @@ export const handleVirtualSMSNumbersGateway = async (
               serviceSlug: cleanService,
               price: customerPrice,
               customerPrice,
-              providerCost: Math.round(providerEurCost * eurToNgnRate),
+              providerCost: Math.round(providerUsdCost * (Number(process.env.USD_TO_NGN_RATE) || 1650)),
               currency: 'NGN',
               status: 'WAITING',
               code: null,
@@ -2020,7 +2148,9 @@ export const handleVirtualSMSNumbersGateway = async (
         // If code arrived at the same time customer pressed Cancel, verify provider state first.
         if (orderData.providerOrderId && hasApiKey) {
           try {
-            const providerCheck = await queryVirtualSMSNumbers(`/activations/${orderData.providerOrderId}`);
+            const providerCheck = await queryVirtualSMSNumbers(`/customer/order/${orderData.providerOrderId}`).catch(async () => {
+              return await queryVirtualSMSNumbers(`/activations/${orderData.providerOrderId}`);
+            });
             if (providerCheck) {
               const dataObj = providerCheck.data || providerCheck;
               const uStatus = String(dataObj.status || providerCheck.status || '').toLowerCase();
@@ -2054,7 +2184,9 @@ export const handleVirtualSMSNumbersGateway = async (
 
           // 5. Provider confirmed NO code has arrived. Now attempt provider cancellation/release:
           try {
-            const cancelResult = await queryVirtualSMSNumbers(`/activations/${orderData.providerOrderId}/cancel`, {}, 'POST');
+            const cancelResult = await queryVirtualSMSNumbers(`/customer/cancel/${orderData.providerOrderId}`, {}, 'POST').catch(async () => {
+              return await queryVirtualSMSNumbers(`/activations/${orderData.providerOrderId}/cancel`, {}, 'POST');
+            });
             if (cancelResult && cancelResult.error) {
               return res.status(400).json({
                 success: false,

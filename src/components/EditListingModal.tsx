@@ -372,7 +372,7 @@ export const EditListingModal: React.FC<EditListingModalProps> = ({
         updatedAt: new Date().toISOString()
       }, { merge: true });
 
-      await setDoc(secureRef, {
+      await setDoc(secureRef, sanitizeFirestorePayload({
         ...currentAccount,
         id: currentAccount.id,
         accountEmail: currentAccount.accountEmail || '',
@@ -382,9 +382,9 @@ export const EditListingModal: React.FC<EditListingModalProps> = ({
         twoFactorSecretKey: currentAccount.twoFactorSecretKey || '',
         twoFactorBackupCodes: currentAccount.twoFactorBackupCodes || '',
         additionalInstructions: currentAccount.additionalInstructions || '',
-        deliveryFields: currentAccount.deliveryFields,
+        deliveryFields: Array.isArray(currentAccount.deliveryFields) && currentAccount.deliveryFields.length > 0 ? currentAccount.deliveryFields : undefined,
         updatedAt: new Date().toISOString()
-      }, { merge: true });
+      }), { merge: true });
 
       const cleanedInventoryForDoc = nextInventory.map(item => ({
         ...item,
@@ -890,7 +890,7 @@ export const EditListingModal: React.FC<EditListingModalProps> = ({
         }, { merge: true });
 
         // Save secure item details preserving all configured dynamic fields
-        await setDoc(secureRef, {
+        await setDoc(secureRef, sanitizeFirestorePayload({
           ...item,
           id: itemId,
           accountEmail: item.accountEmail || '',
@@ -901,9 +901,9 @@ export const EditListingModal: React.FC<EditListingModalProps> = ({
           twoFactorBackupCodes: item.twoFactorBackupCodes || item.backupCodes || '',
           backupCodes: item.twoFactorBackupCodes || item.backupCodes || '',
           additionalInstructions: item.additionalInstructions || '',
-          deliveryFields: Array.isArray(item.deliveryFields) ? item.deliveryFields : undefined,
+          deliveryFields: Array.isArray(item.deliveryFields) && item.deliveryFields.length > 0 ? item.deliveryFields : undefined,
           updatedAt: new Date().toISOString()
-        }, { merge: true });
+        }), { merge: true });
       }
 
       // 3. Clean inventory array for parent listing doc preserving all fields
@@ -997,7 +997,7 @@ export const EditListingModal: React.FC<EditListingModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-slate-900/50 backdrop-blur-xs overflow-y-auto zenet-modal-backdrop">
       <div 
-        className="bg-white border-0 sm:border border-[#EBE7F7] rounded-none sm:rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl my-0 sm:my-auto relative animate-in fade-in zoom-in-95 duration-200 text-[#0F172A] flex flex-col h-[100dvh] sm:h-auto sm:max-h-[92vh] zenet-modal-dialog"
+        className="bg-white border-0 sm:border border-[#EBE7F7] rounded-none sm:rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl my-0 sm:my-auto relative animate-in fade-in zoom-in-95 duration-200 text-[#0F172A] flex flex-col h-auto max-h-[88vh] sm:max-h-[90vh] zenet-modal-dialog"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -1021,7 +1021,7 @@ export const EditListingModal: React.FC<EditListingModalProps> = ({
         </div>
 
         {/* Scrollable Form Body */}
-        <form onSubmit={handleSubmit} className="p-3.5 sm:p-6 space-y-5 overflow-y-auto overflow-x-hidden flex-1 text-xs sm:text-sm bg-white">
+        <form onSubmit={handleSubmit} className="p-3.5 sm:p-6 pb-28 sm:pb-6 space-y-5 overflow-y-auto overflow-x-hidden flex-1 text-xs sm:text-sm bg-white">
           {modalNotification && (
             <div className={`p-3 border rounded-2xl text-xs flex items-center gap-2 animate-in fade-in duration-300 ${
               modalNotification.type === 'error'

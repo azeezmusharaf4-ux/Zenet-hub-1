@@ -41,7 +41,7 @@ const getVirtualSMSNumbersConfig = () => {
       }
     }
   }
-  const baseUrl = (process.env.VSN_BASE_URL || 'https://virtualsmsnumbers.com/api/v1').trim().replace(/\/+$/, '');
+  const baseUrl = (process.env.VSN_BASE_URL || 'https://virtualsms.io/api/v1').trim().replace(/\/+$/, '');
   const eurToNgnRate = Number(process.env.EUR_TO_NGN_RATE) || 1750;
   return { apiKey, baseUrl, hasApiKey: Boolean(apiKey), eurToNgnRate, markup: 0 };
 };

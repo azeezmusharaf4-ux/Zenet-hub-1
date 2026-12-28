@@ -336,7 +336,7 @@ export const SellerDashboardModal: React.FC<SellerDashboardModalProps> = ({
       <div 
         id="seller-dashboard-modal"
         data-component="seller-dashboard"
-        className="bg-white border-0 sm:border border-slate-200 rounded-none sm:rounded-3xl w-full max-w-5xl overflow-hidden shadow-2xl relative my-0 sm:my-auto animate-in fade-in zoom-in-95 duration-200 text-slate-800 flex flex-col h-[100dvh] sm:h-auto sm:max-h-[92vh]"
+        className="bg-white border-0 sm:border border-slate-200 rounded-none sm:rounded-3xl w-full max-w-5xl overflow-hidden shadow-2xl relative my-0 sm:my-auto animate-in fade-in zoom-in-95 duration-200 text-slate-800 flex flex-col h-auto max-h-[88vh] sm:max-h-[90vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Sticky Global ZENET HUB Header */}
@@ -421,7 +421,7 @@ export const SellerDashboardModal: React.FC<SellerDashboardModalProps> = ({
         </div>
 
         {/* Scrollable Main Content Area */}
-        <div className="p-3.5 sm:p-6 overflow-y-auto overflow-x-hidden space-y-5 sm:space-y-6 flex-1 text-xs sm:text-sm bg-white">
+        <div className="p-3.5 sm:p-6 pb-28 sm:pb-8 overflow-y-auto overflow-x-hidden space-y-5 sm:space-y-6 flex-1 text-xs sm:text-sm bg-white">
 
           {/* ========================================================= */}
           {/* TAB 1: SALES & ANALYTICS OVERVIEW */}
